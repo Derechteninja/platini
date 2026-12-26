@@ -477,7 +477,7 @@ fn watch_sets(handle: AppHandle, mut conn: Connection) {
 fn watch_games(handle: AppHandle, mut conn: Connection) -> Result<()> {
     let mut detector = detect::Detector::new()?;
     let mut auto = auto::Auto::default();
-    let new_saves = || saves::Saves::new(handle.state::<Platini>().data_dir.join("saves"));
+    let new_saves = || saves::Saves::new(handle.state::<Platini>().data_dir.join("saves"), saves::homes());
     let mut saves = new_saves();
     loop {
         let app = handle.state::<Platini>();

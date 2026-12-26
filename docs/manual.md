@@ -84,7 +84,7 @@ Platini reads these sources:
 - If a game also reports its time through `/api/v1/playtime`, the higher of the two values counts.
 - If Steam on Windows is not in `Program Files (x86)`, Platini finds it as soon as Steam is running.
 - You can turn off tracking and session popups in the settings.
-- **Copy save files (off by default):** While a game that is not from Steam is running, and once after you quit it, Platini copies changed files of up to 5 MB to `saves/` in the data folder. It looks in the game folder and, on Linux, in the user folders Proton creates for Steam. The copies show how a game stores its progress. They do not unlock anything and never leave your computer. Platini skips caches, logs and folders that often contain sign-in data, and stops at 200 MB per session. Check the files before you share them.
+- **Copy save files (off by default):** While a game that is not from Steam is running, and once after you quit it, Platini copies changed files of up to 5 MB to `saves/` in the data folder. It looks in the game folder and in folders named after the game or its program, for example in Documents, “Saved Games”, AppData or `~/Library/Application Support`. On Linux, it also looks in the user folders Proton creates for Steam. macOS may ask for access to your Documents folder. The copies show how a game stores its progress. They do not unlock anything and never leave your computer. Platini skips caches, logs and folders that often contain sign-in data, and stops at 200 MB per session. Check the files before you share them.
 
 The WebSocket stream reports sessions as `{"type": "session_start", "profile_id": 1, "game_id": "steam:620", "title": "...", "started_at": 1790000000, "seconds": 10}` and `session_stop`.
 

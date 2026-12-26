@@ -25,12 +25,14 @@ struct Session {
 
 pub struct Saves {
     folder: PathBuf,
+    homes: Vec<PathBuf>,
     sessions: HashMap<String, Session>,
 }
 
 impl Saves {
-    pub fn new(folder: PathBuf) -> Self {
-        Saves { folder, sessions: HashMap::new() }
+    /// `homes` sind die Ordner des Systems, in denen Spiele ihre Spielstände ablegen, siehe `homes()`.
+    pub fn new(folder: PathBuf, homes: Vec<PathBuf>) -> Self {
+        Saves { folder, homes, sessions: HashMap::new() }
     }
 
     /// Alle paar Sekunden aufrufen.
@@ -45,7 +47,7 @@ impl Saves {
             // Viele Spiele speichern erst beim Beenden, deshalb folgt danach noch ein Durchgang.
             let runs = running.iter().any(|g| g.id == *id);
             if !runs || now.duration_since(session.since).is_ok_and(|d| d >= PAUSE) {
-                if let Err(e) = session.collect(now, steam_roots) {
+                if let Err(e) = session.collect(now, steam_roots, &self.homes) {
                     result = Err(e);
                 }
             }
@@ -56,9 +58,9 @@ impl Saves {
 }
 
 impl Session {
-    fn collect(&mut self, now: SystemTime, steam_roots: &[PathBuf]) -> Result<()> {
+    fn collect(&mut self, now: SystemTime, steam_roots: &[PathBuf], homes: &[PathBuf]) -> Result<()> {
         let since = std::mem::replace(&mut self.since, now);
-        for (i, root) in roots(&self.game.path, steam_roots).iter().enumerate() {
+        for (i, root) in roots(&self.game, steam_roots, homes).iter().enumerate() {
             let mut found = vec![];
             changed(root, Path::new(""), since, &mut found);
             for (file, size) in found {
@@ -79,11 +81,33 @@ impl Session {
     }
 }
 
-/// Der Spielordner und die Benutzerordner, die Proton für jedes Spiel einzeln anlegt
-fn roots(game: &Path, steam_roots: &[PathBuf]) -> Vec<PathBuf> {
-    let folder = if game.is_dir() { Some(game) } else { game.parent() };
+/// Dokumente, "Gespeicherte Spiele" und die Datenordner der Programme
+pub fn homes() -> Vec<PathBuf> {
+    let windows = dirs::home_dir().filter(|_| cfg!(windows)).map(|h| [h.join("Saved Games"), h.join("AppData/LocalLow")]);
+    let common = [dirs::document_dir(), dirs::data_dir(), dirs::data_local_dir(), dirs::config_dir()];
+    common.into_iter().flatten().chain(windows.into_iter().flatten()).collect()
+}
+
+/// Ordner, die nach dem Spiel heißen, direkt in `home` oder eine Ebene tiefer wie `My Games/Spiel` oder `Hersteller/Spiel`.
+/// Alles andere dort sind private Dateien und bleibt unangetastet.
+fn named_folders(home: &Path, game: &Installed) -> Vec<PathBuf> {
+    let key = |name: &str| name.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect::<String>();
+    let program = game.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let names: Vec<String> = [key(&game.title), key(&program)].into_iter().filter(|n| n.chars().count() >= 4 && !detect::GENERIC.contains(&n.as_str())).collect();
+    let matches = |path: &Path| {
+        let folder = key(&path.file_name().unwrap_or_default().to_string_lossy());
+        names.iter().any(|n| folder == *n || (n.chars().count() >= 6 && folder.contains(n)))
+    };
+    let folders = |path: &Path| fs::read_dir(path).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir())).map(|e| e.path());
+    folders(home).flat_map(|f| if matches(&f) { vec![f] } else { folders(&f).filter(|f| matches(f)).collect() }).collect()
+}
+
+/// Der Spielordner, Ordner mit dem Namen des Spiels und die Benutzerordner, die Proton für jedes Spiel einzeln anlegt
+fn roots(game: &Installed, steam_roots: &[PathBuf], homes: &[PathBuf]) -> Vec<PathBuf> {
+    let folder = if game.path.is_dir() { Some(game.path.as_path()) } else { game.path.parent() };
     // Liegt das Programm lose in Downloads, gehört der Ordner nicht zum Spiel.
     let mut roots: Vec<PathBuf> = folder.filter(|f| f.is_dir() && !detect::is_shelf(f)).map(Path::to_path_buf).into_iter().collect();
+    roots.extend(homes.iter().flat_map(|home| named_folders(home, game)));
     for steam in steam_roots {
         let prefixes = fs::read_dir(steam.join("steamapps/compatdata")).into_iter().flatten().flatten();
         roots.extend(prefixes.map(|p| p.path().join("pfx/drive_c/users")).filter(|p| p.is_dir()));
@@ -148,7 +172,7 @@ mod tests {
 
         let game = |id: &str| Installed { id: id.into(), title: "Max: Payne".into(), path: dir.join("MP3/game.exe") };
         let (running, roots) = ([game("exe:mp3")], [dir.join("steam"), dir.join("steam")]);
-        let mut saves = Saves::new(dir.join("saves"));
+        let mut saves = Saves::new(dir.join("saves"), vec![]);
         saves.tick(at(0), &running, &roots).unwrap();
         set(users.join("Documents/MP3/slot.sav"), "eins", at(5));
         set(users.join("Temp/x.sav"), "nein", at(5));
@@ -167,5 +191,21 @@ mod tests {
 
         saves.tick(at(70), &[game("steam:1")], &roots).unwrap();
         assert!(saves.sessions.is_empty());
+    }
+
+    #[test]
+    fn only_folders_named_after_the_game_are_read() {
+        let home = test_dir("saves-home");
+        for folder in ["Rockstar Games/Max Payne 3/saves", "MaxPayne3", "My Games/Max Payne", "Steuer/Max Payne 3 Rechnung/tief", "Privat", "bin", "a/b/Max Payne 3"] {
+            fs::create_dir_all(home.join(folder)).unwrap();
+        }
+        let find = |title: &str, exe: &str| {
+            let mut found = named_folders(&home, &Installed { id: "exe:x".into(), title: title.into(), path: home.join(exe) });
+            found.sort();
+            found.iter().map(|f| f.strip_prefix(&home).unwrap().to_string_lossy().replace('\\', "/")).collect::<Vec<_>>()
+        };
+        assert_eq!(find("Max Payne 3", "x.exe"), ["MaxPayne3", "Rockstar Games/Max Payne 3", "Steuer/Max Payne 3 Rechnung"]);
+        assert_eq!(find("MP", "MaxPayne3.exe").len(), 3, "der Programmname zählt auch");
+        assert_eq!(find("Bin", "bin.exe"), Vec::<String>::new(), "zu kurz oder ohne Aussage");
     }
 }

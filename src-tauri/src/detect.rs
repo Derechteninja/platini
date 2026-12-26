@@ -28,7 +28,7 @@ const TOOLS: [&str; 22] = [
     "blender", "code", "vlc", "explorer", "unity", "godot", "roblox studio",
 ];
 /// Ordnernamen ohne Aussage, der Titel steht dann weiter oben.
-const GENERIC: [&str; 24] = [
+pub(crate) const GENERIC: [&str; 24] = [
     "bin", "bin32", "bin64", "binaries", "win32", "win64", "x64", "x86", "x86_64", "windows", "windowsnoeditor", "windowsclient", "linux", "linuxnoeditor",
     "wingdk", "release", "retail", "_retail_", "build", "game", "client", "live", "content", "versions",
 ];
