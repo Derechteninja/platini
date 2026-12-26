@@ -22,7 +22,7 @@ Start a game, and Platini detects it and awards trophies in bronze, silver and g
 > **Platini is new and surely still has a few bugs.** If something does not work, [report it](../../issues/new/choose) and tell us which system and which game you use.
 
 > [!NOTE]
-> The interface is available in English and German and follows your system language. In the 0.2.0 downloads, error messages, the tray menu, the command line, the demo set and the built-in playtime goals are still in German. The next version fixes that.
+> The interface is available in English and German and follows your system language.
 
 ## Download
 
