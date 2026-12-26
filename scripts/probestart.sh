@@ -23,16 +23,20 @@ case "$RUNNER_OS" in
     check "$LOCALAPPDATA/Platini/platini-cli.exe"
     ;;
   Linux)
-    chmod +x downloads/Platini-Linux.AppImage
-    export -f api_answers check
-    APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash -c '
-      ./downloads/Platini-Linux.AppImage > probestart/ausgabe.txt 2>&1 &
-      code=0; check ./downloads/Platini-Linux.AppImage || code=1
-      sqlite3 ~/.local/share/platini/platini.db "INSERT INTO pins SELECT 1, id FROM trophies WHERE slug = '\''defeat_100'\''"
-      sleep 3; api_answers || { echo "Absturz beim Mini-HUD"; code=1; }
-      import -window root probestart/linux.png
-      cat probestart/ausgabe.txt
-      exit $code'
+    # Das Skript ruft sich selbst im virtuellen Bildschirm auf, exportierte Funktionen kämen durch xvfb-run nicht durch.
+    if [ "${1:-}" != im-bildschirm ]; then
+      chmod +x downloads/Platini-Linux.AppImage
+      APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash "$0" im-bildschirm
+      exit
+    fi
+    ./downloads/Platini-Linux.AppImage > probestart/ausgabe.txt 2>&1 &
+    code=0; check ./downloads/Platini-Linux.AppImage || code=1
+    sqlite3 ~/.local/share/platini/platini.db "INSERT INTO pins SELECT 1, id FROM trophies WHERE slug = 'defeat_100'" || code=1
+    sleep 3; api_answers || { echo "Absturz beim Mini-HUD"; code=1; }
+    import -window root probestart/linux.png
+    cat probestart/ausgabe.txt
+    ! grep "GStreamer element" probestart/ausgabe.txt || { echo "Dem AppImage fehlt die Tonausgabe"; code=1; }
+    exit $code
     ;;
   macOS)
     hdiutil attach downloads/Platini-macOS.dmg -mountpoint /tmp/platini-dmg -nobrowse
