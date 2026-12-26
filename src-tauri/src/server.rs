@@ -288,17 +288,21 @@ mod tests {
     }
 
     fn send(port: u16, method: &str, path: &str, headers: &str, body: &str) -> (u16, String) {
+        // Lehnt der Server ab, ohne den Body zu lesen, darf das System die Verbindung samt Antwort zurücksetzen (macOS).
+        (0..5).find_map(|_| try_send(port, method, path, headers, body).ok()).expect("fünfmal keine Antwort")
+    }
+
+    fn try_send(port: u16, method: &str, path: &str, headers: &str, body: &str) -> std::io::Result<(u16, String)> {
         let mut socket = TcpStream::connect(("127.0.0.1", port)).unwrap();
         write!(
             socket,
             "{method} {path} HTTP/1.1\r\n{headers}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
-        )
-        .unwrap();
+        )?;
         let mut response = String::new();
-        socket.read_to_string(&mut response).unwrap();
+        socket.read_to_string(&mut response)?;
         let (head, body) = response.split_once("\r\n\r\n").unwrap();
-        (head.split(' ').nth(1).unwrap().parse().unwrap(), body.to_string())
+        Ok((head.split(' ').nth(1).unwrap().parse().unwrap(), body.to_string()))
     }
 
     fn start(name: &str) -> (tokio::runtime::Runtime, u16, String) {
