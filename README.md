@@ -1,26 +1,42 @@
-<p align="center"><img src="docs/bilder/banner.png" alt="Platini: Trophäen mit Platin für deine PC-Spiele, für Windows, Linux und macOS"></p>
+<p align="center"><img src="docs/bilder/titel.png" alt="Platini: Hol dir Platin. Auch auf dem PC. Daneben Pokale in Bronze, Silber und Gold und in der Mitte die leuchtende Platin-Trophäe"></p>
+
+<p align="center">
+  <a href="#herunterladen"><b>Herunterladen</b></a> &nbsp;·&nbsp;
+  <a href="#so-startest-du-es"><b>Starten</b></a> &nbsp;·&nbsp;
+  <a href="#welche-trophäen-bekommt-mein-spiel"><b>Trophäen</b></a> &nbsp;·&nbsp;
+  <a href="docs/handbuch.md"><b>Handbuch</b></a>
+</p>
 
 <p align="center">
   <a href="../../actions/workflows/ci.yml"><img src="../../actions/workflows/ci.yml/badge.svg" alt="Status der Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-0b46c4" alt="MIT-Lizenz"></a>
-  <img src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-04123d" alt="Windows, Linux und macOS">
+  <a href="#mit-claude-gemacht"><img src="https://img.shields.io/badge/gemacht_mit-Claude-d97757" alt="Gemacht mit Claude"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-0b56d6" alt="MIT-Lizenz"></a>
 </p>
 
-Platini erkennt, welches Spiel du startest, und gibt dir dafür Trophäen in Bronze, Silber und Gold. Hast du alle, kommt Platin. Bei Steam-Spielen sind das die echten Erfolge des Spiels. Alles bleibt auf deinem Rechner, ohne Konto und ohne Cloud.
+Du startest ein Spiel, Platini erkennt es und vergibt Trophäen in Bronze, Silber und Gold. Hast du alle, kommt **Platin**. Bei Steam-Spielen sind das die echten Erfolge des Spiels. Platini braucht kein Konto, und dein Spielstand bleibt auf deinem Rechner.
 
-<p align="center"><img src="docs/bilder/popup.png" width="430" alt="Animation: Erst erscheint das Popup einer Bronze-Trophäe, dann das glänzende Popup einer Platin-Trophäe"></p>
+<p align="center"><img src="docs/bilder/spielszene.png" alt="Animation: In einer Fantasy-Spielszene erscheint oben rechts erst das Popup einer Gold-Trophäe, dann das glänzende Popup der Platin-Trophäe"></p>
+<p align="center"><sub>Das Popup ist das echte aus Platini. Das Spiel dahinter ist für dieses Bild erfunden.</sub></p>
 
-## Herunterladen und starten
+> [!WARNING]
+> **Platini ist neu und hat bestimmt noch ein paar Bugs.** Wenn etwas nicht klappt, [melde den Fehler](../../issues/new/choose). Schreib dazu, welches System und welches Spiel du benutzt.
 
-| System | Datei |
-| --- | --- |
-| Windows 10 und 11 | [**Platini-Windows-Setup.exe**](../../releases/latest/download/Platini-Windows-Setup.exe) oder ohne Installation [Platini-Windows-Portable.exe](../../releases/latest/download/Platini-Windows-Portable.exe) (braucht WebView2, in Windows 11 enthalten) |
-| Linux (x86_64) | [**Platini-Linux.AppImage**](../../releases/latest/download/Platini-Linux.AppImage) |
-| macOS (Intel und Apple Silicon) | [**Platini-macOS.dmg**](../../releases/latest/download/Platini-macOS.dmg) |
+## Herunterladen
 
-Die Dateien sind nicht mit einem gekauften Zertifikat signiert. Windows und macOS warnen deshalb beim ersten Start.
+<p align="center">
+  <a href="../../releases/latest/download/Platini-Windows-Setup.exe"><img src="docs/bilder/download-windows.png" width="32%" alt="Für Windows 10 und 11 herunterladen (EXE)"></a>
+  <a href="../../releases/latest/download/Platini-Linux.AppImage"><img src="docs/bilder/download-linux.png" width="32%" alt="Für Linux herunterladen (AppImage, x86_64)"></a>
+  <a href="../../releases/latest/download/Platini-macOS.dmg"><img src="docs/bilder/download-macos.png" width="32%" alt="Für macOS herunterladen (DMG, Intel und Apple Silicon)"></a>
+</p>
 
-### Windows
+Lieber ohne Installation? Für Windows gibt es auch eine [portable EXE](../../releases/latest/download/Platini-Windows-Portable.exe). Sie braucht WebView2, das in Windows 11 enthalten ist.
+
+## So startest du es
+
+Beim ersten Start warnen Windows und macOS, weil die Dateien kein gekauftes Zertifikat haben. Klapp dein System auf:
+
+<details open>
+<summary><b>Windows</b></summary>
 
 1. `Platini-Windows-Setup.exe` herunterladen und doppelklicken.
 2. Erscheint „Der Computer wurde durch Windows geschützt“, auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken.
@@ -28,7 +44,10 @@ Die Dateien sind nicht mit einem gekauften Zertifikat signiert. Windows und macO
 
 Blockiert die „Smart App Control“ von Windows 11 die Datei, gibt es kein „Trotzdem ausführen“. Eine Ausnahme für einzelne Programme bietet Windows dort nicht an.
 
-### Linux
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
 
 ```sh
 cd ~/Downloads
@@ -44,31 +63,38 @@ Statt im Terminal geht es auch im Dateimanager: Rechtsklick, Eigenschaften, das 
 
 Gebaut wird auf Ubuntu 24.04. Deutlich ältere Systeme können zu alte Bibliotheken haben.
 
-### macOS
+</details>
+
+<details>
+<summary><b>macOS</b></summary>
 
 1. `Platini-macOS.dmg` öffnen und **Platini** in den Ordner **Programme** ziehen.
 2. Platini einmal starten. macOS blockiert es. Im Hinweis auf **Fertig** klicken, nicht auf „In den Papierkorb legen“.
 3. Innerhalb einer Stunde **Systemeinstellungen → Datenschutz & Sicherheit** öffnen, nach unten scrollen und bei Platini auf **Dennoch öffnen** klicken. Danach bestätigen und das Mac-Passwort eingeben.
 
-## Danach
+</details>
 
-Lass Platini laufen und starte dein Spiel. Schließt du das Fenster, wartet Platini im Infobereich weiter. `Alt+P` oder ein erneuter Start von Platini holt es zurück.
+Lass Platini laufen und starte dein Spiel, am besten im **randlosen Fenstermodus**, weil exklusives Vollbild das Popup verdecken kann. Schließt du das Fenster, wartet Platini im Infobereich weiter. `Alt+P` oder ein erneuter Start holt es zurück.
 
-Am besten läuft das Spiel im **randlosen Fenstermodus**, weil exklusives Vollbild das Popup verdecken kann.
+## Vier Stufen bis Platin
 
-![Übersicht mit Level, Trophäenschrank, zuletzt gespielten Spielen und der Liste der Trophäen](docs/bilder/uebersicht.png)
+<p align="center"><img src="docs/bilder/stufen.png" alt="Bronze gibt 15 Punkte, Silber 30, Gold 90 und Platin 300"></p>
 
-## Welche Trophäen bekommt ein Spiel?
+Aus den Punkten aller Spiele berechnet Platini dein Level von 1 bis 999.
 
-| Spiel | Trophäen |
+## Welche Trophäen bekommt mein Spiel?
+
+| Dein Spiel | Deine Trophäen |
 | --- | --- |
-| Steam-Spiel mit Erfolgen | Die echten Erfolge des Spiels, wenn vorhanden auf Deutsch |
-| GOG-Spiel über Heroic mit Comet | Die echten Erfolge des Spiels |
-| Alle anderen, zum Beispiel Epic, Rockstar, Ubisoft, Lutris, Faugus, Minecraft, einzelne EXE-Dateien und Steam-Spiele ohne Erfolge | Acht Ziele für Spielzeit und Spieltage plus Platin |
+| **Steam** | Die echten Erfolge des Spiels, wenn vorhanden auf Deutsch |
+| **GOG** über Heroic mit Comet | Die echten Erfolge des Spiels |
+| **Alle anderen**, zum Beispiel Epic, Rockstar, Ubisoft, Lutris, Faugus, Minecraft oder eine einzelne EXE | Acht Ziele für Spielzeit und Spieltage, dazu Platin |
 
-Die Spiele in der letzten Zeile legen keine Erfolge ab, die Platini lesen kann. Eigene Trophäen für sie gehen über [Log-Dateien](docs/handbuch.md#events-aus-log-dateien-emulatoren-mods-skripte), die [lokale Schnittstelle](docs/handbuch.md#events-aus-einem-spiel-auslösen) oder ein [eigenes Set](docs/handbuch.md#eigenes-trophäen-set).
+Auch Steam-Spiele ohne Erfolge bekommen die acht Ziele. Du willst mehr? Bau dir ein [eigenes Set](docs/handbuch.md#eigenes-trophäen-set), lies [Log-Dateien](docs/handbuch.md#events-aus-log-dateien-emulatoren-mods-skripte) aus oder löse Trophäen über die [lokale Schnittstelle](docs/handbuch.md#events-aus-einem-spiel-auslösen) aus.
 
-## Was noch drin ist
+## Dein Trophäenschrank
+
+<p align="center"><img src="docs/bilder/app.png" alt="Hauptfenster mit Level, Fortschritt, Trophäenschrank und den zuletzt gespielten Spielen"></p>
 
 <table>
   <tr>
@@ -76,27 +102,29 @@ Die Spiele in der letzten Zeile legen keine Erfolge ab, die Platini lesen kann. 
     <td width="50%"><img src="docs/bilder/mini-hud.png" alt="Mini-HUD mit drei angepinnten Trophäen und ihrem Fortschritt"></td>
   </tr>
   <tr>
-    <td><b>Platin-Card:</b> ein Bild zum Teilen, 1600 × 900 Pixel</td>
-    <td><b>Mini-HUD:</b> angepinnte Trophäen über dem Spiel, ein- und ausblenden mit <code>Alt+H</code></td>
+    <td valign="top"><b>Platin-Card</b><br>Dein Platin als Bild zum Teilen, 1600 × 900 Pixel</td>
+    <td valign="top"><b>Mini-HUD</b><br>Angepinnte Trophäen über dem Spiel, ein und aus mit <code>Alt+H</code></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Platin-Screenshot</b><br>Platini hält den Moment fest, in dem du Platin holst. Lässt sich abschalten.</td>
+    <td valign="top"><b>Mehrere Profile</b><br>Jeder am Rechner hat seinen eigenen Fortschritt.</td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Spoiler-Schutz</b><br>Versteckte Trophäen verraten nichts, bis du sie hast.</td>
+    <td valign="top"><b>Für Bastler</b><br>HTTP-API, WebSocket und Kommandozeile, nur auf dem eigenen Rechner erreichbar</td>
   </tr>
 </table>
 
-- Level 1 bis 999, berechnet aus allen verdienten Trophäen
-- Mehrere Profile mit eigenem Fortschritt
-- Automatischer Screenshot im Moment der Platin-Trophäe, abschaltbar
-- Versteckte Trophäen mit Spoiler-Schutz
-- HTTP-API, WebSocket und Kommandozeile für Mods und Skripte, nur auf dem eigenen Rechner erreichbar
+## Mit Claude gemacht
 
-## Mehr
+Platini wurde mit [Claude](https://claude.com/claude-code) gemacht, der KI von Anthropic. Claude hat den Code, die Texte, die Sounds und die Grafiken erstellt, die 3D-Pokale auf dieser Seite in Blender. Automatische Tests laufen bei jeder Änderung auf Windows, Linux und macOS. Fehler können trotzdem drin sein.
 
-- [Handbuch](docs/handbuch.md): Bedienung, Profile, eigene Sets, Log-Watcher, Schnittstelle, Spielstand
-- [Selbst bauen](docs/bauen.md): Voraussetzungen, Befehle, eigene Sounds
-- [Mitmachen](CONTRIBUTING.md) und [Sicherheit](SECURITY.md)
+## Mitmachen und selbst bauen
 
-Gebaut mit Tauri v2, Rust, SQLite, React und Tailwind.
+Platini besteht aus Tauri v2, Rust, SQLite, React und Tailwind. Wie du es baust, steht unter [Selbst bauen](docs/bauen.md). Ideen und Verbesserungen sind willkommen, siehe [Mitmachen](CONTRIBUTING.md). Sicherheitslücken bitte wie in [Sicherheit](SECURITY.md) beschrieben melden.
 
 ## Lizenz und Marken
 
 Der Quelltext, die Grafiken und die mitgelieferten Sounds stehen unter der [MIT-Lizenz](LICENSE). Die Sounds berechnet `scripts/synthesize_sounds.mjs`, die Trophäen sind eigene Vektorgrafiken. Die eingebundenen Bibliotheken haben eigene Lizenzen.
 
-Platini ist ein unabhängiges Projekt und steht in keiner Verbindung zu Sony, Valve, Epic Games, GOG, Ubisoft, Rockstar Games, Mojang, Heroic Games Launcher, Lutris, Faugus Launcher, RetroArch oder ElevenLabs. Alle genannten Marken gehören ihren Inhabern.
+Platini ist ein unabhängiges Projekt und steht in keiner Verbindung zu Sony, Valve, Epic Games, GOG, Ubisoft, Rockstar Games, Mojang, Heroic Games Launcher, Lutris, Faugus Launcher, RetroArch, ElevenLabs oder Anthropic. Alle genannten Marken gehören ihren Inhabern.
