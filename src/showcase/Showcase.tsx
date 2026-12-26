@@ -93,7 +93,7 @@ export default function Showcase() {
       }
       if (!filtered && now >= 17) {
         filtered = true;
-        [...app.current!.querySelectorAll("button")].find((b) => b.innerText.startsWith("Verdient"))?.click();
+        [...app.current!.querySelectorAll("button")].find((b) => b.innerText.startsWith("Earned"))?.click();
       }
       return due.length > 0;
     }
@@ -256,14 +256,14 @@ export default function Showcase() {
         </Layer>
         <Layer opacity={flash} className="bg-white" />
 
-        <Caption t={t} from={2.6} to={5.4} dense>Dein Level, von 1 bis 999</Caption>
-        <Caption t={t} from={6.5} to={9.6}>Fortschritt direkt im Spiel</Caption>
-        <Caption t={t} from={9.9} to={12.8}>Popups für jede Trophäe</Caption>
-        <Caption t={t} from={14.4} to={16.9} dense>Platini zählt deine Spielzeit</Caption>
-        <Caption t={t} from={17.4} to={20.4} dense>Alles, was du geholt hast</Caption>
-        <Caption t={t} from={21.4} to={23.5}>Alle Trophäen? Platin.</Caption>
-        <Caption t={t} from={24.2} to={25.8}>Der Moment als Screenshot</Caption>
-        <Caption t={t} from={26.3} to={28}>Deine Card zum Teilen</Caption>
+        <Caption t={t} from={2.6} to={5.4} dense>Your level, from 1 to 999</Caption>
+        <Caption t={t} from={6.5} to={9.6}>Progress right in your game</Caption>
+        <Caption t={t} from={9.9} to={12.8}>A popup for every trophy</Caption>
+        <Caption t={t} from={14.4} to={16.9} dense>Platini tracks your playtime</Caption>
+        <Caption t={t} from={17.4} to={20.4} dense>Everything you have earned</Caption>
+        <Caption t={t} from={21.4} to={23.5}>Got them all? Platinum.</Caption>
+        <Caption t={t} from={24.2} to={25.8}>The moment, captured</Caption>
+        <Caption t={t} from={26.3} to={28}>Your card to share</Caption>
 
         <Layer opacity={outro} className="hero grid place-items-center">
           <div className="text-center" style={{ transform: `scale(${track(t, [[28, 0.94], [30, 1.03]])})` }}>
@@ -275,7 +275,7 @@ export default function Showcase() {
               <TrophyIcon tier="BRONZE" className="h-56" />
             </div>
             <p className="mt-10 text-[150px] leading-none font-bold tracking-tight">Platini</p>
-            <p className="mt-6 text-5xl text-ice">Windows, Linux und macOS</p>
+            <p className="mt-6 text-5xl text-ice">Windows, Linux and macOS</p>
           </div>
         </Layer>
         <Layer opacity={track(t, [[0, 1], [0.6, 0]])} className="bg-black" />

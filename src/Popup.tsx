@@ -3,6 +3,7 @@ import { fileUrl, TIER_NAME, type SessionEvent, type Trophy } from "./api";
 import { playtime } from "./lib/format";
 import { playTrophySound } from "./lib/trophyAudio";
 import TrophyIcon from "./TrophyIcon";
+import { tr } from "./lib/i18n";
 
 export default function Popup({ trophy, hurry, onDone }: { trophy: Trophy; hurry: boolean; onDone: () => void }) {
   const isPlatinum = trophy.tier === "PLATINUM";
@@ -20,7 +21,7 @@ export default function Popup({ trophy, hurry, onDone }: { trophy: Trophy; hurry
     >
       <TrophyIcon tier={trophy.tier} icon={trophy.icon} className={`h-16 shrink-0 ${isPlatinum ? "platinum-glow" : ""}`} />
       <div className="min-w-0">
-        <p className="text-sm text-mist">Trophäe verdient</p>
+        <p className="text-sm text-mist">{tr("Trophäe verdient", "Trophy earned")}</p>
         <p className="font-semibold text-balance">{trophy.title}</p>
         <TierBadge tier={trophy.tier} />
       </div>
@@ -35,7 +36,7 @@ export function SessionPopup({ session, hurry, onDone }: { session: SessionEvent
   }, [session, hurry]);
   return (
     <div className="popup w-88 max-w-full rounded-xl border border-white/25 bg-deep p-4 shadow-2xl">
-      <p className="text-sm text-mist">{session.type === "session_start" ? "Platini zählt die Spielzeit" : `Gespielt: ${playtime(session.seconds)}`}</p>
+      <p className="text-sm text-mist">{session.type === "session_start" ? tr("Platini zählt die Spielzeit", "Platini is tracking your playtime") : `${tr("Gespielt", "Played")}: ${playtime(session.seconds)}`}</p>
       <p className="truncate font-semibold">{session.title}</p>
     </div>
   );

@@ -1,14 +1,14 @@
-name: Idee vorschlagen
-description: Neue Funktion oder Verbesserung
+name: Suggest an idea
+description: New feature or improvement
 labels: [enhancement]
 body:
   - type: textarea
     id: need
     attributes:
-      label: Welches Problem hast du?
+      label: What problem do you have?
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: Wie könnte Platini es lösen?
+      label: How could Platini solve it?

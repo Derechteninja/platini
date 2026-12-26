@@ -1,4 +1,4 @@
-// Nimmt `platini --showcase` Bild für Bild auf und schneidet daraus trailer/platini-showcase.mp4. Aufruf und Fallbacks: README.md, Abschnitt Trailer
+// Nimmt `platini --showcase` Bild für Bild auf und schneidet daraus trailer/platini-showcase.mp4. Aufruf und Fallbacks: docs/building.md, Abschnitt Trailer
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -164,10 +164,10 @@ async function check(showcase) {
     [4, "Nova"],
     [6.5, "42 / 50"],
     [8.5, "50 / 50"],
-    [14, "Platini zählt die Spielzeit"],
-    [16, "läuft gerade"],
-    [29, "Windows, Linux und macOS"],
-    ...plan.popups.map(({ at, until, tier }) => [Math.ceil(((at + until) / 2) * 2) / 2, { BRONZE: "Glühwürmchen", SILVER: "Durch den Nebel", GOLD: "Hüter der Lichtung", PLATINUM: "Herr des Waldes" }[tier]]),
+    [14, "Platini is tracking your playtime"],
+    [16, "playing now"],
+    [29, "Windows, Linux and macOS"],
+    ...plan.popups.map(({ at, until, tier }) => [Math.ceil(((at + until) / 2) * 2) / 2, { BRONZE: "Fireflies", SILVER: "Through the Mist", GOLD: "Keeper of the Glade", PLATINUM: "Lord of the Forest" }[tier]]),
   ]);
   let found = 0;
   for (let at = 0; at <= plan.seconds; at += 0.5) {

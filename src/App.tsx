@@ -11,13 +11,15 @@ import SettingsDialog from "./SettingsDialog";
 import TrophyDialog from "./TrophyDialog";
 import TrophyIcon from "./TrophyIcon";
 import WatchersDialog from "./WatchersDialog";
+import { tr } from "./lib/i18n";
 
 const FILTERS = {
-  Alle: () => true,
-  Verdient: (t: Trophy) => t.unlocked_at !== null,
-  Offen: (t: Trophy) => t.unlocked_at === null,
-  Versteckt: (t: Trophy) => t.is_hidden,
+  all: () => true,
+  earned: (t: Trophy) => t.unlocked_at !== null,
+  open: (t: Trophy) => t.unlocked_at === null,
+  hidden: (t: Trophy) => t.is_hidden,
 };
+const FILTER_NAME = { all: tr("Alle", "All"), earned: tr("Verdient", "Earned"), open: tr("Offen", "Locked"), hidden: tr("Versteckt", "Hidden") };
 
 const LINEUP: [Tier, string][] = [
   ["BRONZE", "h-20"],
@@ -31,7 +33,7 @@ export default function App() {
   const [state, setState] = useState<State>();
   const [error, setError] = useState("");
   const [setId, setSetId] = useState("");
-  const [filter, setFilter] = useState<keyof typeof FILTERS>("Alle");
+  const [filter, setFilter] = useState<keyof typeof FILTERS>("all");
   const [dialog, setDialog] = useState<DialogName | number | null>(null);
 
   /** Führt eine Aktion aus und lädt den neuen Stand. `false` heißt: fehlgeschlagen, die Meldung steht in `error`. */
@@ -82,7 +84,7 @@ export default function App() {
                   aria-pressed={filter === name}
                   onClick={() => setFilter(name)}
                 >
-                  {name} <span className="text-mist tabular-nums">{set.trophies.filter(FILTERS[name]).length}</span>
+                  {FILTER_NAME[name]} <span className="text-mist tabular-nums">{set.trophies.filter(FILTERS[name]).length}</span>
                 </button>
               ))}
               <AudioControls />
@@ -107,7 +109,7 @@ type Open = (dialog: DialogName | number) => void;
 type Run = (action: () => Promise<unknown>) => void;
 
 function Hero({ state, set, onSelect, onOpen, run }: { state: State; set: TrophySet; onSelect: (id: string) => void; onOpen: Open; run: Run }) {
-  const earned = set.trophies.filter(FILTERS.Verdient).length;
+  const earned = set.trophies.filter(FILTERS.earned).length;
   const percent = Math.floor((earned / (set.trophies.length || 1)) * 100);
   return (
     <header className="hero">
@@ -117,7 +119,7 @@ function Hero({ state, set, onSelect, onOpen, run }: { state: State; set: Trophy
           <h1 className="text-4xl font-bold tracking-tight">Platini</h1>
           {state.sets.length > 1 ? (
             <select
-              aria-label="Trophäen-Set"
+              aria-label={tr("Trophäen-Set", "Trophy set")}
               className="mt-1 -ml-2 max-w-full rounded bg-night/60 px-1 py-1"
               value={set.id}
               onChange={(e) => onSelect(e.target.value)}
@@ -133,15 +135,15 @@ function Hero({ state, set, onSelect, onOpen, run }: { state: State; set: Trophy
           )}
           <div className="mt-6 flex flex-wrap items-end gap-6">
             <label className="w-56">
-              <span className="text-3xl font-semibold tabular-nums">{percent} %</span>
+              <span className="text-3xl font-semibold tabular-nums">{percent}{tr(" %", "%")}</span>
               <progress className="my-2" value={earned} max={set.trophies.length || 1} />
               <span className="text-sm text-ice">
-                {earned} von {set.trophies.length} Trophäen
-                {set.playtime_seconds > 0 && `, ${playtime(set.playtime_seconds)} gespielt`}
+                {earned} {tr("von", "of")} {set.trophies.length} {tr("Trophäen", "trophies")}
+                {set.playtime_seconds > 0 && `, ${playtime(set.playtime_seconds)} ${tr("gespielt", "played")}`}
               </span>
             </label>
             <button className="button" onClick={() => onOpen("card")}>
-              Platin-Card
+              {tr("Platin-Card", "Platinum card")}
             </button>
           </div>
         </div>
@@ -160,7 +162,7 @@ function ProfileBar({ state: { profile, profiles }, onOpen, run }: { state: Stat
   const top = level === 999;
   const share = top ? 1 : level_points / level_target;
   return (
-    <section aria-label="Profil" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-6 pt-5">
+    <section aria-label={tr("Profil", "Profile")} className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-6 pt-5">
       <div className="relative size-20 shrink-0">
         <svg viewBox="0 0 80 80" className="size-full -rotate-90" fill="none" strokeWidth="6" aria-hidden="true">
           <circle cx="40" cy="40" r="35" className="stroke-white/20" />
@@ -172,8 +174,8 @@ function ProfileBar({ state: { profile, profiles }, onOpen, run }: { state: Stat
         <p className="flex items-center gap-2 text-xl font-semibold">
           {profiles.length > 1 ? (
             <select
-              aria-label="Aktives Profil"
-              title="Aktives Profil"
+              aria-label={tr("Aktives Profil", "Active profile")}
+              title={tr("Aktives Profil", "Active profile")}
               className="-ml-1 max-w-56 truncate rounded bg-night/60 px-1 py-0.5"
               value={profile.id}
               onChange={(e) => run(() => switchProfile(Number(e.target.value)))}
@@ -187,16 +189,16 @@ function ProfileBar({ state: { profile, profiles }, onOpen, run }: { state: Stat
           ) : (
             <span className="truncate">{profile.player_name}</span>
           )}
-          <svg viewBox="0 0 24 24" className={`size-6 shrink-0 ${TIER_COLOR[profile.rank]}`} fill="currentColor" role="img" aria-label={`Rang ${TIER_NAME[profile.rank]}`}>
+          <svg viewBox="0 0 24 24" className={`size-6 shrink-0 ${TIER_COLOR[profile.rank]}`} fill="currentColor" role="img" aria-label={`${tr("Rang", "Rank")} ${TIER_NAME[profile.rank]}`}>
             <path d="M12 1.500l3.200 6.700 7.300 1-5.300 5.100 1.300 7.300L12 18.100l-6.500 3.500 1.300-7.300L1.500 9.200l7.300-1Z" />
           </svg>
         </p>
         <p className="text-sm text-ice">
-          Level {level}, {number(profile.points)} Punkte
-          {!top && `, noch ${number(level_target - level_points)} bis Level ${level + 1}`}
+          Level {level}, {number(profile.points)} {tr("Punkte", "points")}
+          {!top && tr(`, noch ${number(level_target - level_points)} bis Level ${level + 1}`, `, ${number(level_target - level_points)} to level ${level + 1}`)}
         </p>
       </div>
-      <dl className="flex gap-4" aria-label="Alle verdienten Trophäen">
+      <dl className="flex gap-4" aria-label={tr("Alle verdienten Trophäen", "All earned trophies")}>
         {(["PLATINUM", "GOLD", "SILVER", "BRONZE"] as Tier[]).map((tier) => (
           <div key={tier} className="flex items-center gap-1.5" title={TIER_NAME[tier]}>
             <dt>
@@ -209,13 +211,13 @@ function ProfileBar({ state: { profile, profiles }, onOpen, run }: { state: Stat
       </dl>
       <div className="flex gap-2">
         <button className="button" onClick={() => onOpen("profiles")}>
-          Profile
+          {tr("Profile", "Profiles")}
         </button>
         <button className="button" onClick={() => onOpen("watchers")}>
-          Log-Watcher
+          {tr("Log-Watcher", "Log watchers")}
         </button>
         <button className="button" onClick={() => onOpen("settings")}>
-          Einstellungen
+          {tr("Einstellungen", "Settings")}
         </button>
       </div>
     </section>
@@ -235,14 +237,14 @@ function PlatinumBanner({ set, onOpen }: { set: TrophySet; onOpen: Open }) {
       <div>
         <h2 className="text-lg font-semibold">
           {earned
-            ? `Platin verdient am ${date(platinum.unlocked_at!)}`
-            : `Noch ${open} Basis-Trophäe${open === 1 ? "" : "n"} bis Platin`}
+            ? tr(`Platin verdient am ${date(platinum.unlocked_at!)}`, `Platinum earned on ${date(platinum.unlocked_at!)}`)
+            : tr(`Noch ${open} Basis-Trophäe${open === 1 ? "" : "n"} bis Platin`, `${open} base ${open === 1 ? "trophy" : "trophies"} to platinum`)}
         </h2>
         <p className="text-sm text-ice">{platinum.title}</p>
       </div>
       {platinum.screenshot && (
-        <button className="ml-auto cursor-pointer" onClick={() => onOpen(platinum.id)} title="Platin-Screenshot ansehen">
-          <img src={fileUrl("screenshots", platinum.screenshot)} alt="Platin-Screenshot ansehen" className="h-16 rounded" />
+        <button className="ml-auto cursor-pointer" onClick={() => onOpen(platinum.id)} title={tr("Platin-Screenshot ansehen", "View platinum screenshot")}>
+          <img src={fileUrl("screenshots", platinum.screenshot)} alt={tr("Platin-Screenshot ansehen", "View platinum screenshot")} className="h-16 rounded" />
         </button>
       )}
     </section>
@@ -250,7 +252,7 @@ function PlatinumBanner({ set, onOpen }: { set: TrophySet; onOpen: Open }) {
 }
 
 function TrophyList({ trophies, onOpen }: { trophies: Trophy[]; onOpen: Open }) {
-  if (!trophies.length) return <p className="py-10 text-center text-mist">Keine Trophäen in dieser Ansicht.</p>;
+  if (!trophies.length) return <p className="py-10 text-center text-mist">{tr("Keine Trophäen in dieser Ansicht.", "No trophies in this view.")}</p>;
   return (
     <ul className="grid gap-2 md:grid-cols-2">
       {trophies.map((t) => {
@@ -274,12 +276,12 @@ function TrophyList({ trophies, onOpen }: { trophies: Trophy[]; onOpen: Open }) 
                   </span>
                 </label>
               )}
-              {t.tampered && <p className="mt-1 text-xs text-gold">Ungültige Signatur, Fortschritt zählt nicht</p>}
+              {t.tampered && <p className="mt-1 text-xs text-gold">{tr("Ungültige Signatur, Fortschritt zählt nicht", "Invalid signature, progress does not count")}</p>}
             </div>
             <div className="shrink-0 text-right text-xs text-mist">
               <TierBadge tier={t.tier} />
               {!t.is_base_game && <p className="mt-1">DLC</p>}
-              {t.pinned && <p className="mt-1 text-cyan">Angepinnt</p>}
+              {t.pinned && <p className="mt-1 text-cyan">{tr("Angepinnt", "Pinned")}</p>}
               {earned && <p className="mt-1">{date(t.unlocked_at!)}</p>}
             </div>
           </li>
@@ -313,7 +315,7 @@ function DemoBar({ set, run }: { set: TrophySet; run: (action: () => Promise<unk
           ))}
         </select>
         <input
-          aria-label="Menge"
+          aria-label={tr("Menge", "Amount")}
           type="number"
           min={1}
           required
@@ -321,9 +323,9 @@ function DemoBar({ set, run }: { set: TrophySet; run: (action: () => Promise<unk
           value={amount || ""}
           onChange={(e) => setAmount(e.target.valueAsNumber)}
         />
-        <button className="button bg-royal">Event auslösen</button>
+        <button className="button bg-royal">{tr("Event auslösen", "Send event")}</button>
         <button type="button" className="button" disabled={!open.length} onClick={() => run(() => unlock(open[0]))}>
-          Nächste freischalten
+          {tr("Nächste freischalten", "Unlock next")}
         </button>
         <button
           type="button"
@@ -335,10 +337,10 @@ function DemoBar({ set, run }: { set: TrophySet; run: (action: () => Promise<unk
             })
           }
         >
-          Alle freischalten
+          {tr("Alle freischalten", "Unlock all")}
         </button>
         <button type="button" className="button ml-auto" onClick={() => run(resetDemo)}>
-          Demo zurücksetzen
+          {tr("Demo zurücksetzen", "Reset demo")}
         </button>
       </div>
     </form>

@@ -1,6 +1,7 @@
 import { fileUrl, TIER_NAME, type Tier, type Trophy, type TrophySet } from "../api";
 import platinumIcon from "../platinum.svg";
 import { date, playtime } from "./format";
+import { tr } from "./i18n";
 
 const FONT = '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
 const TIER_FILL: Record<Tier, string> = { PLATINUM: "#a5fbff", GOLD: "#f3c44f", SILVER: "#cfd8e2", BRONZE: "#e0a08a" };
@@ -15,7 +16,7 @@ async function loadImage(url: string) {
 
 export async function toPng(canvas: HTMLCanvasElement) {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("Das Bild lässt sich nicht erzeugen");
+  if (!blob) throw new Error(tr("Das Bild lässt sich nicht erzeugen", "Could not create the image"));
   return new Uint8Array(await blob.arrayBuffer());
 }
 
@@ -62,7 +63,7 @@ export async function drawScreenshotBanner(set: TrophySet, platinum: Trophy) {
   await drawTrophy(ctx, 22, 17, 116, 24);
   line(ctx, set.title, 142, 46, 455, "400 22px", "#b5f6ff");
   line(ctx, platinum.title, 142, 86, 455, "600 32px", "#ffffff");
-  line(ctx, `Platin verdient am ${date(platinum.unlocked_at!)}`, 142, 122, 455, "400 20px", "#b4c6f2");
+  line(ctx, `${tr("Platin verdient am", "Platinum earned on")} ${date(platinum.unlocked_at!)}`, 142, 122, 455, "400 20px", "#b4c6f2");
   return toPng(canvas);
 }
 
@@ -104,11 +105,11 @@ export async function drawCard(canvas: HTMLCanvasElement, set: TrophySet, player
   await drawTrophy(ctx, 1035, 160, 540, 70);
   ctx.globalAlpha = 1;
 
-  line(ctx, `Profil: ${playerName}`, 90, 150, 850, "600 40px", "#b5f6ff");
+  line(ctx, `${tr("Profil", "Profile")}: ${playerName}`, 90, 150, 850, "600 40px", "#b5f6ff");
   line(ctx, set.title, 90, 250, 850, "700 76px", "#ffffff");
   const status = platinum?.unlocked_at
-    ? `${platinum.title}, Platin am ${date(platinum.unlocked_at)}`
-    : `${earned.length} von ${set.trophies.length} Trophäen verdient`;
+    ? `${platinum.title}, ${tr("Platin am", "platinum on")} ${date(platinum.unlocked_at)}`
+    : tr(`${earned.length} von ${set.trophies.length} Trophäen verdient`, `${earned.length} of ${set.trophies.length} trophies earned`);
   line(ctx, status, 90, 320, 850, "400 36px", "#a5fbff");
 
   (["PLATINUM", "GOLD", "SILVER", "BRONZE"] as Tier[]).forEach((tier, i) => {
@@ -117,6 +118,6 @@ export async function drawCard(canvas: HTMLCanvasElement, set: TrophySet, player
     const total = set.trophies.filter((t) => t.tier === tier).length;
     line(ctx, `${earned.filter((t) => t.tier === tier).length} / ${total}`, 300, y, 300, "400 36px", "#ffffff");
   });
-  if (set.playtime_seconds) line(ctx, `Spielzeit: ${playtime(set.playtime_seconds)}`, 90, 750, 850, "400 36px", "#ffffff");
+  if (set.playtime_seconds) line(ctx, `${tr("Spielzeit", "Playtime")}: ${playtime(set.playtime_seconds)}`, 90, 750, 850, "400 36px", "#ffffff");
   line(ctx, "Platini", 90, 830, 300, "700 30px", "#b4c6f2");
 }

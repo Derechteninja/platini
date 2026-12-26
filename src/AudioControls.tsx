@@ -2,6 +2,7 @@ import { useState } from "react";
 import { TIER_NAME, type Tier } from "./api";
 import { getAudioSettings, playTrophySound, setAudioSettings, type AudioSettings } from "./lib/trophyAudio";
 import TrophyIcon from "./TrophyIcon";
+import { tr } from "./lib/i18n";
 
 export default function AudioControls() {
   const [settings, setSettings] = useState(getAudioSettings);
@@ -10,11 +11,11 @@ export default function AudioControls() {
     setSettings(next);
   };
   return (
-    <div role="group" aria-label="Ton" className="ml-auto flex items-center gap-1">
+    <div role="group" aria-label={tr("Ton", "Sound")} className="ml-auto flex items-center gap-1">
       <button
         className="button px-2"
-        aria-label="Stummschalten"
-        title="Stummschalten"
+        aria-label={tr("Stummschalten", "Mute")}
+        title={tr("Stummschalten", "Mute")}
         aria-pressed={settings.muted}
         onClick={() => update({ ...settings, muted: !settings.muted })}
       >
@@ -25,8 +26,8 @@ export default function AudioControls() {
       </button>
       <input
         type="range"
-        aria-label="Lautstärke"
-        title="Lautstärke"
+        aria-label={tr("Lautstärke", "Volume")}
+        title={tr("Lautstärke", "Volume")}
         min={0}
         max={1}
         step={0.05}
@@ -38,8 +39,8 @@ export default function AudioControls() {
         <button
           key={tier}
           className="button px-2"
-          aria-label={`${TIER_NAME[tier]}-Sound anhören`}
-          title={`${TIER_NAME[tier]}-Sound anhören`}
+          aria-label={tr(`${TIER_NAME[tier]}-Sound anhören`, `Play ${TIER_NAME[tier]} sound`)}
+          title={tr(`${TIER_NAME[tier]}-Sound anhören`, `Play ${TIER_NAME[tier]} sound`)}
           disabled={settings.muted}
           onClick={() => void playTrophySound(tier)}
         >

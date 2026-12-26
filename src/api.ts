@@ -1,4 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { tr } from "./lib/i18n";
 
 export type Tier = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
 
@@ -107,9 +108,9 @@ export interface State {
 
 export const TIER_NAME: Record<Tier, string> = {
   BRONZE: "Bronze",
-  SILVER: "Silber",
+  SILVER: tr("Silber", "Silver"),
   GOLD: "Gold",
-  PLATINUM: "Platin",
+  PLATINUM: tr("Platin", "Platinum"),
 };
 
 let dataDir = "";

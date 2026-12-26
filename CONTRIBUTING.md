@@ -1,14 +1,14 @@
-# Mitmachen
+# Contributing
 
-Fehler und Ideen gehören in ein Issue, Schwachstellen nicht: Dafür gilt [SECURITY.md](SECURITY.md). Bei größeren Änderungen lohnt sich ein Issue vor dem Pull Request.
+Bugs and ideas belong in an issue. Vulnerabilities do not: see [SECURITY.md](SECURITY.md). For larger changes, open an issue before the pull request.
 
-## Einrichten
+## Setup
 
-Voraussetzungen und Startbefehle stehen unter [Selbst bauen](docs/bauen.md).
+[Building Platini](docs/building.md) lists the requirements and commands.
 
-## Vor dem Pull Request
+## Before the pull request
 
-Diese Befehle laufen auch in der CI. Das Frontend muss zuerst gebaut sein, weil Tauri den Ordner `dist/` einbindet.
+These commands also run in CI. Build the frontend first, because Tauri embeds the `dist/` folder.
 
 ```sh
 npm ci
@@ -20,20 +20,20 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo audit
 ```
 
-`cargo audit` braucht einmalig `cargo install cargo-audit --locked`.
+`cargo audit` needs `cargo install cargo-audit --locked` once.
 
-## Regeln
+## Rules
 
-- Oberfläche, Fehlermeldungen und Dokumentation sind auf Deutsch.
-- Neue Logik bekommt einen Rust-Test.
-- SQL-Werte immer als Parameter übergeben, nie in den Text einsetzen.
-- Ein neuer Tauri-Befehl kommt in `src-tauri/build.rs` und nur in die Datei unter `src-tauri/capabilities/`, deren Fenster ihn braucht.
-- Pfade aus JSON-Dateien laufen durch `inside()` in `src-tauri/src/lib.rs`.
+- The documentation is in English. Interface texts come in both languages: `tr("Deutsch", "English")` from `src/lib/i18n.ts`. Code comments and Rust error messages are in German.
+- New logic gets a Rust test.
+- Always pass SQL values as parameters, never insert them into the text.
+- A new Tauri command goes into `src-tauri/build.rs` and only into the file in `src-tauri/capabilities/` whose window needs it.
+- Paths from JSON files go through `inside()` in `src-tauri/src/lib.rs`.
 
-## Bilder, Sounds und Namen
+## Images, sounds and names
 
-Reiche nur Dateien ein, die du selbst gemacht hast oder die unter einer Lizenz stehen, die zu MIT passt. Nenne im Pull Request Quelle und Lizenz.
+Only submit files that you made yourself or whose license is compatible with MIT. State the source and license in the pull request.
 
-Nicht ins Repository gehören Logos, Symbole, Trophäen-Grafiken, Sounds und Screenshots von Konsolen oder Spielen, auch nicht nachgezeichnet. Ebenso wenig Spielstände, Tokens und `.env`-Dateien.
+Logos, symbols, trophy graphics, sounds and screenshots from consoles or games do not belong in the repository, not even redrawn. The same goes for save data, tokens and `.env` files.
 
-Mit einem Pull Request stellst du deinen Beitrag unter die [MIT-Lizenz](LICENSE).
+By opening a pull request, you put your contribution under the [MIT license](LICENSE).

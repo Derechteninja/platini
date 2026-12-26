@@ -1,13 +1,13 @@
-# Verhaltenskodex
+# Code of conduct
 
-Alle sollen hier ohne Angst vor Belästigung mitmachen können, unabhängig von Herkunft, Geschlecht, sexueller Orientierung, Behinderung, Alter, Religion oder Erfahrung. Das gilt in Issues, Pull Requests und überall, wo jemand für das Projekt spricht.
+Everyone should be able to take part here without fear of harassment, regardless of origin, gender, sexual orientation, disability, age, religion or experience. This applies in issues, pull requests and wherever someone speaks for the project.
 
-**Erwünscht:** respektvoller Ton, sachliche Kritik am Code, Geduld mit Neulingen, eigene Fehler zugeben.
+**Welcome:** a respectful tone, factual criticism of code, patience with newcomers, admitting your own mistakes.
 
-**Nicht geduldet:** Beleidigungen und Drohungen, Diskriminierung, sexuelle Anspielungen, Trolling, anhaltende Belästigung und das Veröffentlichen privater Daten anderer.
+**Not tolerated:** insults and threats, discrimination, sexual innuendo, trolling, persistent harassment and publishing other people's private data.
 
-## Verstöße melden
+## Reporting violations
 
-Melde Verstöße vertraulich über „Report a vulnerability“ im Reiter „Security“ und schreibe „Verhaltenskodex“ in den Titel. Betrifft es die Betreuer selbst, nutze die Meldefunktion von GitHub.
+Report violations confidentially through “Report a vulnerability” in the “Security” tab and put “Code of conduct” in the title. If it concerns the maintainers themselves, use GitHub's own reporting feature.
 
-Die Betreuer prüfen jede Meldung und behandeln sie vertraulich. Je nach Schwere folgen ein Hinweis, das Entfernen von Beiträgen, eine zeitweise oder eine dauerhafte Sperre.
+The maintainers look into every report and keep it confidential. Depending on severity, the result is a warning, the removal of contributions, or a temporary or permanent ban.

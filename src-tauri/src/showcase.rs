@@ -29,7 +29,7 @@ pub fn prepare() -> Result<PathBuf> {
 }
 
 fn trophy(slug: &str, tier: &str, title: &str, target: i64) -> Value {
-    json!({ "slug": slug, "tier": tier, "title": title, "description": "Verdient im Nebelwald.", "target": target })
+    json!({ "slug": slug, "tier": tier, "title": title, "description": "Earned in Mistwood.", "target": target })
 }
 
 fn seed(dir: &Path) -> Result<()> {
@@ -43,28 +43,28 @@ fn seed(dir: &Path) -> Result<()> {
     trophies::save_settings(&mut conn, &settings)?;
 
     let mut trophies = vec![
-        json!({ "slug": "platinum", "tier": "PLATINUM", "title": "Herr des Waldes", "description": "Verdiene alle Basis-Trophäen." }),
-        trophy("last_light", "GOLD", "Das letzte Licht", 1),
-        trophy("castle_gate", "GOLD", "Hüter der Lichtung", 1),
-        trophy("fog_path", "SILVER", "Durch den Nebel", 1),
-        trophy("fireflies", "BRONZE", "Glühwürmchen", 50),
-        json!({ "slug": "winter", "tier": "SILVER", "title": "Wintergipfel", "description": "Besteige alle Gipfel.", "target": 12, "dlc": true }),
+        json!({ "slug": "platinum", "tier": "PLATINUM", "title": "Lord of the Forest", "description": "Earn all base trophies." }),
+        trophy("last_light", "GOLD", "The Last Light", 1),
+        trophy("castle_gate", "GOLD", "Keeper of the Glade", 1),
+        trophy("fog_path", "SILVER", "Through the Mist", 1),
+        trophy("fireflies", "BRONZE", "Fireflies", 50),
+        json!({ "slug": "winter", "tier": "SILVER", "title": "Winter Summit", "description": "Climb every summit.", "target": 12, "dlc": true }),
     ];
     let earned = [
-        ("bridge", "SILVER", "Die alte Brücke"),
-        ("wolf", "SILVER", "Freund der Wölfe"),
-        ("camp", "BRONZE", "Erstes Lager"),
-        ("map", "BRONZE", "Karte gezeichnet"),
-        ("fish", "BRONZE", "Anglerglück"),
-        ("night", "BRONZE", "Nachtwache"),
+        ("bridge", "SILVER", "The Old Bridge"),
+        ("wolf", "SILVER", "Friend of Wolves"),
+        ("camp", "BRONZE", "First Camp"),
+        ("map", "BRONZE", "Mapmaker"),
+        ("fish", "BRONZE", "Angler's Luck"),
+        ("night", "BRONZE", "Night Watch"),
     ];
     trophies.extend(earned.iter().map(|(slug, tier, title)| trophy(slug, tier, title, 1)));
-    trophies::import_set(&mut conn, &json!({ "id": SET, "title": "Nebelwald", "trophies": trophies }).to_string(), None)?;
+    trophies::import_set(&mut conn, &json!({ "id": SET, "title": "Mistwood", "trophies": trophies }).to_string(), None)?;
 
     let (now, first) = (trophies::now(), profiles::active(&conn)?.id);
     profiles::rename(&mut conn, first, "Luna")?;
     // Zum Set muss ein Spiel gehören, sonst zeigt Lunas Übersicht die Demo.
-    play(&conn, first, now, &[("steam:showcase-1", "Nebelwald", 5, 1)])?;
+    play(&conn, first, now, &[("steam:showcase-1", "Mistwood", 5, 1)])?;
     trophies::sync(&mut conn, SET, &[done("camp", now - 2 * DAY), done("map", now - DAY)], now)?;
 
     let nova = profiles::create(&mut conn, "Nova")?;
@@ -78,10 +78,10 @@ fn seed(dir: &Path) -> Result<()> {
         nova,
         now,
         &[
-            ("steam:showcase-1", "Nebelwald", 41, 1),
+            ("steam:showcase-1", "Mistwood", 41, 1),
             ("epic:showcase-2", "Neon Drift", 8, 2),
-            ("heroic:showcase-3", "Kristallhöhle", 23, 4),
-            ("lutris:showcase-4", "Sternenreise", 67, 9),
+            ("heroic:showcase-3", "Crystal Cave", 23, 4),
+            ("lutris:showcase-4", "Star Voyage", 67, 9),
         ],
     )?;
     collect(&mut conn, now)?;
@@ -91,7 +91,7 @@ fn seed(dir: &Path) -> Result<()> {
     }
     profiles::switch(&mut conn, first)?;
 
-    let watcher = json!({ "name": "Nebelwald", "set_id": SET, "log": "nebelwald.log", "rules": [{ "pattern": "^ERFOLG (\\w+)$", "event": "$1" }] });
+    let watcher = json!({ "name": "Mistwood", "set_id": SET, "log": "nebelwald.log", "rules": [{ "pattern": "^ERFOLG (\\w+)$", "event": "$1" }] });
     fs::write(dir.join("watchers/nebelwald.json"), watcher.to_string())?;
     fs::write(dir.join("logs/nebelwald.log"), "Spiel gestartet\n")?;
     Ok(())
@@ -107,7 +107,7 @@ fn play(conn: &Connection, profile_id: i64, now: i64, games: &[(&str, &str, i64,
         .iter()
         .map(|(id, title, hours, days)| {
             let (end, seconds) = (now - days * DAY, hours * 3600 + 720);
-            json!({ "game_id": id, "title": title, "set_id": (*title == "Nebelwald").then_some(SET), "started_at": end - seconds, "ended_at": end, "seconds": seconds })
+            json!({ "game_id": id, "title": title, "set_id": (*title == "Mistwood").then_some(SET), "started_at": end - seconds, "ended_at": end, "seconds": seconds })
         })
         .collect();
     sessions::import(conn, profile_id, &serde_json::from_value::<Vec<sessions::BackupSession>>(json!(list))?)
@@ -116,11 +116,11 @@ fn play(conn: &Connection, profile_id: i64, now: i64, games: &[(&str, &str, i64,
 /// Eine Sammlung fertiger Spiele, damit das aktive Profil ein hohes Level hat
 fn collect(conn: &mut Connection, now: i64) -> Result<()> {
     let tiers = ["PLATINUM"].into_iter().chain(["GOLD"; 6]).chain(["SILVER"; 12]).chain(["BRONZE"; 30]);
-    let list: Vec<Value> = tiers.enumerate().map(|(i, tier)| json!({ "slug": format!("t{i}"), "tier": tier, "title": format!("Trophäe {i}"), "description": "" })).collect();
+    let list: Vec<Value> = tiers.enumerate().map(|(i, tier)| json!({ "slug": format!("t{i}"), "tier": tier, "title": format!("Trophy {i}"), "description": "" })).collect();
     let stand: Vec<Earned> = (1..list.len()).map(|i| done(&format!("t{i}"), now - 30 * DAY)).collect();
     for n in 1..=42 {
         let id = format!("sammlung-{n:02}");
-        trophies::import_set(conn, &json!({ "id": id, "title": format!("Sammlung {n:02}"), "trophies": list }).to_string(), None)?;
+        trophies::import_set(conn, &json!({ "id": id, "title": format!("Collection {n:02}"), "trophies": list }).to_string(), None)?;
         trophies::sync(conn, &id, &stand, now)?;
     }
     Ok(())
@@ -142,7 +142,7 @@ pub fn beat(action: &str, dir: &Path) -> Result<Vec<Value>> {
         }
         "spiel" => {
             let mut conn = trophies::open(&dir.join(DB_FILE))?;
-            let game = crate::launchers::Installed { id: "steam:showcase-1".into(), title: "Nebelwald".into(), path: PathBuf::new() };
+            let game = crate::launchers::Installed { id: "steam:showcase-1".into(), title: "Mistwood".into(), path: PathBuf::new() };
             let (mut tracker, now) = (Tracker::load(&conn)?, trophies::now());
             // Zwei Abfragen im Abstand von zwölf Sekunden, erst dann zählt eine Sitzung.
             tracker.tick(&mut conn, now - 12, std::slice::from_ref(&game))?;

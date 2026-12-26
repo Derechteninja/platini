@@ -4,6 +4,7 @@ import { date, number } from "./lib/format";
 import Modal from "./Modal";
 import { TierBadge } from "./Popup";
 import TrophyIcon from "./TrophyIcon";
+import { tr } from "./lib/i18n";
 
 interface Props {
   trophy: Trophy;
@@ -28,21 +29,21 @@ export default function TrophyDialog({ trophy, error, run, onClose }: Props) {
           <TierBadge tier={shown.tier} />
           {shown.unlock_type === "PROGRESS" && (
             <p className="mt-2 text-sm text-ice tabular-nums">
-              Fortschritt: {number(trophy.current_progress)} / {number(trophy.target_value)}
+              {tr("Fortschritt", "Progress")}: {number(trophy.current_progress)} / {number(trophy.target_value)}
             </p>
           )}
-          {earned && <p className="mt-2 text-sm text-mist">Verdient am {date(trophy.unlocked_at!)}</p>}
+          {earned && <p className="mt-2 text-sm text-mist">{tr("Verdient am", "Earned on")} {date(trophy.unlocked_at!)}</p>}
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-2">
         {secret && !revealed && (
           <button className="button" onClick={() => run(async () => setRevealed(await revealTrophy(trophy.id)))}>
-            Spoiler trotzdem anzeigen
+            {tr("Spoiler trotzdem anzeigen", "Show spoiler anyway")}
           </button>
         )}
         {!earned && (
           <button className="button bg-royal" aria-pressed={trophy.pinned} onClick={() => run(() => setPinned(trophy.id, !trophy.pinned))}>
-            {trophy.pinned ? "Vom Mini-HUD lösen" : "Ans Mini-HUD anpinnen"}
+            {trophy.pinned ? tr("Vom Mini-HUD lösen", "Unpin from mini HUD") : tr("Ans Mini-HUD anpinnen", "Pin to mini HUD")}
           </button>
         )}
       </div>
@@ -50,7 +51,7 @@ export default function TrophyDialog({ trophy, error, run, onClose }: Props) {
         <img
           className="mt-5 w-full rounded-lg"
           src={`${fileUrl("screenshots", trophy.screenshot)}?${version}`}
-          alt="Screenshot vom Moment der Platin-Trophäe"
+          alt={tr("Screenshot vom Moment der Platin-Trophäe", "Screenshot of the moment the platinum trophy was earned")}
         />
       )}
       {trophy.clip && <video className="mt-5 w-full rounded-lg" src={fileUrl("screenshots", trophy.clip)} controls />}

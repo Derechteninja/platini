@@ -1,5 +1,6 @@
 import { linkGame, type Game, type TrophySet } from "./api";
 import { date, playtime } from "./lib/format";
+import { tr } from "./lib/i18n";
 
 const LAUNCHER: Record<string, string> = {
   steam: "Steam",
@@ -11,7 +12,7 @@ const LAUNCHER: Record<string, string> = {
   ubisoft: "Ubisoft",
   rockstar: "Rockstar",
   java: "Java",
-  exe: "Ohne Launcher",
+  exe: tr("Ohne Launcher", "No launcher"),
 };
 
 /** Vom aktiven Profil gespielte Spiele mit erfasster Zeit */
@@ -20,7 +21,7 @@ export default function Activity({ games, sets, run }: { games: Game[]; sets: Tr
   return (
     <section aria-labelledby="activity" className="mb-4">
       <h2 id="activity" className="mb-2 font-semibold">
-        Zuletzt gespielt
+        {tr("Zuletzt gespielt", "Recently played")}
       </h2>
       <div className="flex gap-2 overflow-x-auto pb-2">
         {games.map((g) => (
@@ -30,10 +31,10 @@ export default function Activity({ games, sets, run }: { games: Game[]; sets: Tr
             </h3>
             <p className="text-lg tabular-nums">{playtime(g.seconds)}</p>
             <p className="text-xs text-mist">
-              {LAUNCHER[g.id.split(":")[0]]}, {g.running ? <span className="text-cyan">läuft gerade</span> : `zuletzt am ${date(g.last_played)}`}
+              {LAUNCHER[g.id.split(":")[0]]}, {g.running ? <span className="text-cyan">{tr("läuft gerade", "playing now")}</span> : `${tr("zuletzt am", "last played")} ${date(g.last_played)}`}
             </p>
             <select
-              aria-label={`Trophäen-Set für ${g.title}`}
+              aria-label={`${tr("Trophäen-Set für", "Trophy set for")} ${g.title}`}
               className="mt-2 w-full rounded bg-night/60 px-1 py-1 text-xs"
               value={g.ignored ? "ignore" : g.set_id === null ? "" : `set:${g.set_id}`}
               onChange={(e) => {
@@ -41,13 +42,13 @@ export default function Activity({ games, sets, run }: { games: Game[]; sets: Tr
                 run(() => linkGame(g.id, value.startsWith("set:") ? value.slice(4) : null, value === "ignore"));
               }}
             >
-              <option value="">Keinem Set zugeordnet</option>
+              <option value="">{tr("Keinem Set zugeordnet", "No set assigned")}</option>
               {sets.map((s) => (
                 <option key={s.id} value={`set:${s.id}`}>
                   Set: {s.title}
                 </option>
               ))}
-              <option value="ignore">Nicht mehr erfassen</option>
+              <option value="ignore">{tr("Nicht mehr erfassen", "Stop tracking")}</option>
             </select>
           </article>
         ))}

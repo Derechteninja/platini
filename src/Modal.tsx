@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { tr } from "./lib/i18n";
 
 /** Natives Dialogfenster: Esc, Fokus und Hintergrundsperre übernimmt der Browser. */
 export default function Modal({ title, error, onClose, children }: { title: string; error: string; onClose: () => void; children: ReactNode }) {
@@ -14,7 +15,7 @@ export default function Modal({ title, error, onClose, children }: { title: stri
       <div className="mb-4 flex items-start justify-between gap-4">
         <h2 className="text-xl font-semibold text-balance">{title}</h2>
         <button type="button" className="button" onClick={() => dialog.current!.close()}>
-          Schließen
+          {tr("Schließen", "Close")}
         </button>
       </div>
       {error && (
