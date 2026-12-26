@@ -20,12 +20,12 @@ pub fn list(conn: &Connection) -> Result<Vec<Profile>> {
 }
 
 pub fn active(conn: &Connection) -> Result<Profile> {
-    list(conn)?.into_iter().find(|p| p.active).ok_or_else(|| "Kein aktives Profil".into())
+    list(conn)?.into_iter().find(|p| p.active).ok_or_else(|| tr!("Kein aktives Profil", "No active profile").into())
 }
 
 /// Findet ein Profil über seinen Namen.
 pub fn find(conn: &Connection, name: &str) -> Result<Profile> {
-    list(conn)?.into_iter().find(|p| p.name == name).ok_or_else(|| format!("Unbekanntes Profil '{name}'").into())
+    list(conn)?.into_iter().find(|p| p.name == name).ok_or_else(|| tr!("Unbekanntes Profil '{name}'", "Unknown profile '{name}'").into())
 }
 
 pub fn new_salt() -> Result<[u8; 16]> {
@@ -37,10 +37,10 @@ pub fn new_salt() -> Result<[u8; 16]> {
 fn check_name(conn: &Connection, name: &str, own_id: Option<i64>) -> Result<String> {
     let name = name.trim();
     if !(1..=32).contains(&name.chars().count()) || name.chars().any(char::is_control) {
-        return Err("Der Profilname braucht 1 bis 32 Zeichen".into());
+        return Err(tr!("Der Profilname braucht 1 bis 32 Zeichen", "The profile name needs 1 to 32 characters").into());
     }
     if list(conn)?.iter().any(|p| Some(p.id) != own_id && p.name.to_lowercase() == name.to_lowercase()) {
-        return Err(format!("Das Profil '{name}' gibt es schon").into());
+        return Err(tr!("Das Profil '{name}' gibt es schon", "The profile '{name}' already exists").into());
     }
     Ok(name.to_string())
 }
@@ -66,7 +66,7 @@ pub fn switch(conn: &mut Connection, id: i64) -> Result<()> {
     let tx = conn.transaction_with_behavior(Immediate)?;
     tx.execute("UPDATE profiles SET active = 0 WHERE active = 1", [])?;
     if tx.execute("UPDATE profiles SET active = 1 WHERE id = ?1", [id])? == 0 {
-        return Err("Unbekanntes Profil".into());
+        return Err(tr!("Unbekanntes Profil", "Unknown profile").into());
     }
     Ok(tx.commit()?)
 }
@@ -75,10 +75,10 @@ pub fn switch(conn: &mut Connection, id: i64) -> Result<()> {
 pub fn delete(conn: &mut Connection, id: i64) -> Result<()> {
     let tx = conn.transaction_with_behavior(Immediate)?;
     if active(&tx)?.id == id {
-        return Err("Das aktive Profil lässt sich nicht löschen, wechsle zuerst zu einem anderen".into());
+        return Err(tr!("Das aktive Profil lässt sich nicht löschen, wechsle zuerst zu einem anderen", "The active profile cannot be deleted, switch to another one first").into());
     }
     if tx.execute("DELETE FROM profiles WHERE id = ?1", [id])? == 0 {
-        return Err("Unbekanntes Profil".into());
+        return Err(tr!("Unbekanntes Profil", "Unknown profile").into());
     }
     Ok(tx.commit()?)
 }

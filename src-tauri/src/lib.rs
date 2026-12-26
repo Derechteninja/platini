@@ -1,4 +1,12 @@
 //! Gemeinsamer Kern der App `platini` und des Befehls `platini-cli`.
+/// Text in der Systemsprache; `german()` entscheidet. Platzhalter wie bei `format!`, in beiden Sprachen gleich.
+#[macro_export]
+macro_rules! tr {
+    ($de:literal, $en:literal $(, $arg:expr)* $(,)?) => {
+        if $crate::german() { format!($de $(, $arg)*) } else { format!($en $(, $arg)*) }
+    };
+}
+
 pub mod auto;
 pub mod capture;
 pub mod cli;
@@ -19,12 +27,18 @@ use std::{
 };
 use trophies::Result;
 
+/// Deutsch auf deutschen Systemen, sonst Englisch. Tests laufen immer auf Deutsch, egal auf welchem Rechner.
+pub fn german() -> bool {
+    static GERMAN: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| cfg!(test) || sys_locale::get_locale().is_some_and(|l| l.starts_with("de")));
+    *GERMAN
+}
+
 pub const DB_FILE: &str = "platini.db";
 
 /// Linux: ~/.local/share/platini, Windows: %APPDATA%\Platini, macOS: ~/Library/Application Support/Platini
 pub fn data_dir() -> Result<PathBuf> {
     let folder = if cfg!(target_os = "linux") { "platini" } else { "Platini" };
-    let dir = dirs::data_dir().ok_or("Kein Datenverzeichnis gefunden")?.join(folder);
+    let dir = dirs::data_dir().ok_or_else(|| tr!("Kein Datenverzeichnis gefunden", "No data folder found"))?.join(folder);
     fs::create_dir_all(&dir)?;
     #[cfg(unix)]
     fs::set_permissions(&dir, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
@@ -35,7 +49,7 @@ pub fn data_dir() -> Result<PathBuf> {
 pub fn inside(root: &Path, path: &Path) -> Result<PathBuf> {
     let real = fs::canonicalize(path)?;
     if !real.starts_with(fs::canonicalize(root)?) {
-        return Err("Der Pfad führt aus dem erlaubten Ordner heraus".into());
+        return Err(tr!("Der Pfad führt aus dem erlaubten Ordner heraus", "The path leads out of the allowed folder").into());
     }
     Ok(real)
 }
@@ -45,7 +59,7 @@ pub fn read_limited(path: &Path, max: u64) -> Result<String> {
     let mut text = String::new();
     File::open(path)?.take(max + 1).read_to_string(&mut text)?;
     if text.len() as u64 > max {
-        return Err(format!("Die Datei ist größer als {} KB", max / 1024).into());
+        return Err(tr!("Die Datei ist größer als {} KB", "The file is larger than {} KB", max / 1024).into());
     }
     Ok(text)
 }

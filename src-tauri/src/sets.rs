@@ -20,7 +20,7 @@ pub fn scan(conn: &mut Connection, sets_dir: &Path) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut errors = vec![];
     if folders.len() > MAX_FOLDERS {
-        errors.push(format!("sets/: Nur die ersten {MAX_FOLDERS} Ordner werden gelesen"));
+        errors.push(tr!("sets/: Nur die ersten {MAX_FOLDERS} Ordner werden gelesen", "sets/: Only the first {MAX_FOLDERS} folders are read"));
         folders.truncate(MAX_FOLDERS);
     }
     for (folder, prefix) in folders {
@@ -32,7 +32,7 @@ pub fn scan(conn: &mut Connection, sets_dir: &Path) -> Vec<String> {
             .and_then(|file| crate::read_limited(&file, MAX_FILE))
             .and_then(|json| trophies::import_set(conn, &json, Some((&folder, &prefix))));
         match imported {
-            Ok(id) if !seen.insert(id.clone()) => errors.push(format!("sets/{prefix}{FILE}: Die id '{id}' kommt in mehreren Ordnern vor")),
+            Ok(id) if !seen.insert(id.clone()) => errors.push(tr!("sets/{prefix}{FILE}: Die id '{id}' kommt in mehreren Ordnern vor", "sets/{prefix}{FILE}: The id '{id}' appears in several folders")),
             Ok(_) => {}
             Err(e) => errors.push(format!("sets/{prefix}{FILE}: {e}")),
         }

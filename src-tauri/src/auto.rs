@@ -70,7 +70,7 @@ impl Auto {
         for game in played(conn, profile, now)? {
             let path = running.iter().find(|g| g.id == game.id).map(|g| g.path.as_path());
             if let Err(e) = self.game(conn, profile, &game, path, steam_roots) {
-                errors.push(format!("Trophäen für {}: {e}", game.title));
+                errors.push(tr!("Trophäen für {}: {e}", "Trophies for {}: {e}", game.title));
             }
         }
         Ok(errors)
@@ -146,16 +146,18 @@ fn played(conn: &Connection, profile: i64, now: i64) -> Result<Vec<Played>> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-/// Kürzel, Stufe, Titel, Beschreibung, Ziel und Zähler: Minuten gesamt, Minuten am Stück oder Tage
-const MILESTONES: [(&str, &str, &str, &str, i64, usize); 8] = [
-    ("platini-start", "BRONZE", "Los geht's", "Starte {} zum ersten Mal.", 1, 2),
-    ("platini-1h", "BRONZE", "Eingespielt", "Spiele {} insgesamt 1 Stunde.", 60, 0),
-    ("platini-3d", "BRONZE", "Wieder da", "Spiele {} an 3 verschiedenen Tagen.", 3, 2),
-    ("platini-5h", "BRONZE", "Angekommen", "Spiele {} insgesamt 5 Stunden.", 300, 0),
-    ("platini-2h", "SILVER", "Nur noch eine Runde", "Spiele {} 2 Stunden am Stück.", 120, 1),
-    ("platini-10d", "SILVER", "Stammgast", "Spiele {} an 10 verschiedenen Tagen.", 10, 2),
-    ("platini-20h", "SILVER", "Kenner", "Spiele {} insgesamt 20 Stunden.", 1200, 0),
-    ("platini-50h", "GOLD", "Meister", "Spiele {} insgesamt 50 Stunden.", 3000, 0),
+/// Kürzel, Stufe, Titel und Beschreibung (deutsch, englisch), Ziel und Zähler: Minuten gesamt, Minuten am Stück oder Tage
+type Milestone = (&'static str, &'static str, [&'static str; 2], [&'static str; 2], i64, usize);
+
+const MILESTONES: [Milestone; 8] = [
+    ("platini-start", "BRONZE", ["Los geht's", "Here We Go"], ["Starte {} zum ersten Mal.", "Start {} for the first time."], 1, 2),
+    ("platini-1h", "BRONZE", ["Eingespielt", "Warmed Up"], ["Spiele {} insgesamt 1 Stunde.", "Play {} for 1 hour in total."], 60, 0),
+    ("platini-3d", "BRONZE", ["Wieder da", "Back Again"], ["Spiele {} an 3 verschiedenen Tagen.", "Play {} on 3 different days."], 3, 2),
+    ("platini-5h", "BRONZE", ["Angekommen", "Settled In"], ["Spiele {} insgesamt 5 Stunden.", "Play {} for 5 hours in total."], 300, 0),
+    ("platini-2h", "SILVER", ["Nur noch eine Runde", "Just One More Round"], ["Spiele {} 2 Stunden am Stück.", "Play {} for 2 hours in one go."], 120, 1),
+    ("platini-10d", "SILVER", ["Stammgast", "Regular"], ["Spiele {} an 10 verschiedenen Tagen.", "Play {} on 10 different days."], 10, 2),
+    ("platini-20h", "SILVER", ["Kenner", "Expert"], ["Spiele {} insgesamt 20 Stunden.", "Play {} for 20 hours in total."], 1200, 0),
+    ("platini-50h", "GOLD", ["Meister", "Master"], ["Spiele {} insgesamt 50 Stunden.", "Play {} for 50 hours in total."], 3000, 0),
 ];
 
 fn milestones(conn: &Connection, profile: i64, game: &str) -> Result<Vec<Earned>> {
@@ -179,8 +181,9 @@ fn write(conn: &mut Connection, set_id: &str, game: &Played, achievements: &[Ach
     let mut trophies = vec![];
     if achievements.is_empty() {
         if !exists {
-            for (slug, tier, title, description, target, _) in MILESTONES {
-                trophies.push(json!({ "slug": slug, "tier": tier, "title": title, "description": description.replace("{}", &game.title), "target": target }));
+            let language = usize::from(!crate::german());
+            for (slug, tier, titles, descriptions, target, _) in MILESTONES {
+                trophies.push(json!({ "slug": slug, "tier": tier, "title": titles[language], "description": descriptions[language].replace("{}", &game.title), "target": target }));
             }
         }
     } else {
@@ -194,7 +197,7 @@ fn write(conn: &mut Connection, set_id: &str, game: &Played, achievements: &[Ach
         }
     }
     if !trophies.is_empty() {
-        let description = format!("Hole alle Trophäen in {}.", game.title);
+        let description = tr!("Hole alle Trophäen in {}.", "Earn every trophy in {}.", game.title);
         trophies.push(json!({ "slug": "platini-platin", "tier": "PLATINUM", "title": clean(&game.title, 200), "description": description }));
         let set = json!({ "id": set_id, "title": clean(&game.title, 200), "trophies": trophies });
         trophies::import_in(&tx, &set.to_string())?;
@@ -234,7 +237,8 @@ fn steam_schema(file: &Value, app: &str) -> Vec<Achievement> {
     let empty = Map::new();
     let stats = file[app]["stats"].as_object().unwrap_or(&empty);
     // Steam legt Texte je Sprache ab, bei manchen Spielen aber nur als einfache Zeichenkette.
-    let text = |v: &Value| ["german", "english"].iter().find_map(|l| v[*l].as_str().filter(|t| !t.is_empty())).or(v.as_str()).unwrap_or("").to_string();
+    let languages = if crate::german() { ["german", "english"] } else { ["english", "german"] };
+    let text = |v: &Value| languages.iter().find_map(|l| v[*l].as_str().filter(|t| !t.is_empty())).or(v.as_str()).unwrap_or("").to_string();
     let number = |v: &Value| v.as_f64().or_else(|| v.as_str()?.parse().ok()).unwrap_or(0.0);
     let by_name: HashMap<&str, Stat> = stats
         .iter()
@@ -293,10 +297,10 @@ fn steam_rarity(root: &Path, app: &str) -> HashMap<String, f64> {
 
 fn read_vdf(path: &Path) -> Result<Value> {
     if fs::metadata(path)?.len() > MAX_FILE {
-        return Err(format!("{} ist zu groß", path.display()).into());
+        return Err(tr!("{} ist zu groß", "{} is too large", path.display()).into());
     }
     let bytes = fs::read(path)?;
-    vdf(&mut bytes.as_slice(), 0).ok_or_else(|| "Steam-Datei ist unvollständig oder hat ein neues Format".into())
+    vdf(&mut bytes.as_slice(), 0).ok_or_else(|| tr!("Steam-Datei ist unvollständig oder hat ein neues Format", "The Steam file is incomplete or has a new format").into())
 }
 
 /// Valves Binärformat: je Eintrag ein Typ-Byte, der Name mit Nullbyte am Ende und der Wert

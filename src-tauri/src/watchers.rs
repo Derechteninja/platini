@@ -97,7 +97,7 @@ impl Watcher {
             };
             let amount = expand(amount);
             let parsed = amount.trim().parse().ok().filter(|n| (1..=MAX_AMOUNT).contains(n));
-            Some((expand(event), parsed.ok_or(format!("Menge '{amount}' ist keine Zahl von 1 bis {MAX_AMOUNT}"))))
+            Some((expand(event), parsed.ok_or(tr!("Menge '{amount}' ist keine Zahl von 1 bis {MAX_AMOUNT}", "The amount '{amount}' is not a number from 1 to {MAX_AMOUNT}"))))
         })
     }
 
@@ -112,9 +112,9 @@ impl Watcher {
             let trophy = set.and_then(|s| s.trophies.iter().find(|t| t.slug == event));
             let problem = match (&amount, set, trophy) {
                 (Err(e), ..) => Some(e.clone()),
-                (_, None, _) => Some(format!("Das Set '{}' gibt es nicht", self.set_id)),
-                (_, _, None) => Some(format!("Das Event '{event}' gibt es im Set nicht")),
-                (_, _, Some(t)) if t.tier == "PLATINUM" => Some("Platin hat kein eigenes Event".into()),
+                (_, None, _) => Some(tr!("Das Set '{}' gibt es nicht", "The set '{}' does not exist", self.set_id)),
+                (_, _, None) => Some(tr!("Das Event '{event}' gibt es im Set nicht", "The event '{event}' does not exist in the set")),
+                (_, _, Some(t)) if t.tier == "PLATINUM" => Some(tr!("Platin hat kein eigenes Event", "Platinum has no event of its own")),
                 _ => None,
             };
             test.hits.push(Hit { line, event, amount: amount.unwrap_or(0), problem });
@@ -135,7 +135,7 @@ pub fn load(folder: &Path) -> (Vec<Watcher>, Vec<String>) {
     files.sort();
     let (mut watchers, mut errors) = (vec![], vec![]);
     if files.len() > MAX_WATCHERS {
-        errors.push(format!("watchers/: Nur die ersten {MAX_WATCHERS} Dateien werden benutzt"));
+        errors.push(tr!("watchers/: Nur die ersten {MAX_WATCHERS} Dateien werden benutzt", "watchers/: Only the first {MAX_WATCHERS} files are used"));
         files.truncate(MAX_WATCHERS);
     }
     for file in files {
@@ -151,25 +151,25 @@ fn load_file(path: &Path) -> Result<Watcher> {
     let file: WatcherFile = serde_json::from_str(&crate::read_limited(path, MAX_FILE)?)?;
     let texts = [&file.name, &file.set_id].into_iter().chain(file.rules.iter().map(|r| &r.event));
     if texts.into_iter().any(|t| t.len() > MAX_TEXT) || file.log.len() > MAX_PATH {
-        return Err(format!("name, set_id und event dürfen {MAX_TEXT} Bytes lang sein, log {MAX_PATH}").into());
+        return Err(tr!("name, set_id und event dürfen {MAX_TEXT} Bytes lang sein, log {MAX_PATH}", "name, set_id and event can be up to {MAX_TEXT} bytes long, log up to {MAX_PATH}").into());
     }
     if file.rules.is_empty() || file.rules.len() > MAX_RULES {
-        return Err(format!("Es müssen 1 bis {MAX_RULES} Regeln sein").into());
+        return Err(tr!("Es müssen 1 bis {MAX_RULES} Regeln sein", "There must be 1 to {MAX_RULES} rules").into());
     }
     let mut rules = vec![];
     for rule in file.rules {
         if rule.pattern.is_empty() || rule.pattern.len() > MAX_PATTERN {
-            return Err(format!("Ein pattern braucht 1 bis {MAX_PATTERN} Zeichen").into());
+            return Err(tr!("Ein pattern braucht 1 bis {MAX_PATTERN} Zeichen", "A pattern needs 1 to {MAX_PATTERN} characters").into());
         }
         let regex = RegexBuilder::new(&rule.pattern).size_limit(1 << 20).build()?;
         if rule.event.trim().is_empty() {
-            return Err(format!("Zum pattern '{}' fehlt das event", rule.pattern).into());
+            return Err(tr!("Zum pattern '{}' fehlt das event", "The pattern '{}' has no event", rule.pattern).into());
         }
         let amount = match rule.amount {
             None => "1".to_string(),
             Some(Amount::Fixed(n)) if (1..=MAX_AMOUNT).contains(&n) => n.to_string(),
             Some(Amount::Captured(template)) if template.contains('$') && template.len() <= MAX_TEXT => template,
-            _ => return Err(format!("amount muss eine Zahl von 1 bis {MAX_AMOUNT} sein oder eine Gruppe wie \"$1\"").into()),
+            _ => return Err(tr!("amount muss eine Zahl von 1 bis {MAX_AMOUNT} sein oder eine Gruppe wie \"$1\"", "amount must be a number from 1 to {MAX_AMOUNT} or a group like \"$1\"").into()),
         };
         rules.push((regex, rule.event, amount));
     }
@@ -181,14 +181,14 @@ fn load_file(path: &Path) -> Result<Watcher> {
 pub fn check_folder(folder: &str) -> Result<String> {
     let path = expand_home(folder.trim());
     if !path.is_absolute() {
-        return Err(format!("'{folder}' ist kein vollständiger Pfad").into());
+        return Err(tr!("'{folder}' ist kein vollständiger Pfad", "'{folder}' is not a full path").into());
     }
     let path = fs::canonicalize(&path).map_err(|e| format!("{folder}: {e}"))?;
     if !path.is_dir() {
-        return Err(format!("'{folder}' ist kein Ordner").into());
+        return Err(tr!("'{folder}' ist kein Ordner", "'{folder}' is not a folder").into());
     }
     if path.parent().is_none() || dirs::home_dir().and_then(|h| fs::canonicalize(h).ok()).is_some_and(|home| home.starts_with(&path)) {
-        return Err(format!("'{folder}' ist zu weit gefasst, gib den Ordner mit den Logs an").into());
+        return Err(tr!("'{folder}' ist zu weit gefasst, gib den Ordner mit den Logs an", "'{folder}' is too broad, choose the folder that contains the logs").into());
     }
     let path = path.to_string_lossy();
     Ok(path.strip_prefix(r"\\?\").filter(|p| !p.starts_with("UNC")).unwrap_or(&path).to_string())
@@ -208,20 +208,20 @@ fn resolve(log: &str, logs_folder: &Path, allowed: &[String]) -> Result<Option<P
     let Ok(real) = fs::canonicalize(&path) else { return Ok(None) };
     let inside = |folder: &Path| fs::canonicalize(folder).is_ok_and(|f| real.starts_with(f));
     if !inside(logs_folder) && !allowed.iter().any(|f| inside(Path::new(f))) {
-        return Err(format!("'{log}' liegt in keinem freigegebenen Ordner").into());
+        return Err(tr!("'{log}' liegt in keinem freigegebenen Ordner", "'{log}' is not in an allowed folder").into());
     }
     if !real.is_file() {
-        return Err(format!("'{log}' ist keine Datei").into());
+        return Err(tr!("'{log}' ist keine Datei", "'{log}' is not a file").into());
     }
     if read_at(&mut File::open(&real)?, 0, 512)?.contains(&0) {
-        return Err(format!("'{log}' ist keine Textdatei in UTF-8").into());
+        return Err(tr!("'{log}' ist keine Textdatei in UTF-8", "'{log}' is not a UTF-8 text file").into());
     }
     Ok(Some(real))
 }
 
 /// Das Ende der Log-Datei für einen Probelauf
 pub fn tail(watcher: &Watcher, data_dir: &Path, allowed: &[String]) -> Result<String> {
-    let path = resolve(&watcher.log, &data_dir.join("logs"), allowed)?.ok_or_else(|| format!("'{}' gibt es noch nicht", watcher.log))?;
+    let path = resolve(&watcher.log, &data_dir.join("logs"), allowed)?.ok_or_else(|| tr!("'{}' gibt es noch nicht", "'{}' does not exist yet", watcher.log))?;
     read_tail(&path)
 }
 

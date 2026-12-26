@@ -7,7 +7,8 @@ use crate::{
 use rusqlite::TransactionBehavior::Immediate;
 use std::{fmt::Write, fs, io::Read, net::TcpStream, path::Path, time::Duration};
 
-const USAGE: &str = "Aufruf:
+const USAGE: [&str; 2] = [
+    "Aufruf:
   platini-cli emit <set_id> <event_key> [--amount N] [--dry-run]
   platini-cli webhook <set_id> <event_key> [--amount N] [--dry-run]
   platini-cli unlock <set_id> <trophy_slug>
@@ -24,7 +25,30 @@ const USAGE: &str = "Aufruf:
   platini-cli watcher test <watcher> [log-datei]
   platini-cli watcher allow <ordner>
 
-Alle Befehle gelten für das aktive Profil.";
+Alle Befehle gelten für das aktive Profil.",
+    "Usage:
+  platini-cli emit <set_id> <event_key> [--amount N] [--dry-run]
+  platini-cli webhook <set_id> <event_key> [--amount N] [--dry-run]
+  platini-cli unlock <set_id> <trophy_slug>
+  platini-cli status [set_id]
+  platini-cli reset <set_id> --confirm
+  platini-cli import <trophies.json>
+  platini-cli backup export <path.json>
+  platini-cli backup import <path.json>
+  platini-cli profile list
+  platini-cli profile create <name>
+  platini-cli profile switch <name>
+  platini-cli profile delete <name> --confirm
+  platini-cli watcher list
+  platini-cli watcher test <watcher> [log-file]
+  platini-cli watcher allow <folder>
+
+All commands apply to the active profile.",
+];
+
+fn usage() -> &'static str {
+    USAGE[usize::from(!crate::german())]
+}
 
 pub fn run(args: &[&str], data_dir: &Path) -> Result<String> {
     let open = || trophies::open(&data_dir.join(DB_FILE));
@@ -45,21 +69,21 @@ pub fn run(args: &[&str], data_dir: &Path) -> Result<String> {
         ["status", set] => status(&open()?, Some(set)),
         ["reset", set, "--confirm"] => {
             trophies::reset_set(&open()?, set)?;
-            Ok(format!("Fortschritt von '{set}' gelöscht"))
+            Ok(tr!("Fortschritt von '{set}' gelöscht", "Progress of '{set}' deleted"))
         }
-        ["reset", set] => Err(format!("Das löscht den gesamten Fortschritt von '{set}'. Zum Ausführen --confirm anhängen.").into()),
-        ["import", file] => Ok(format!("Set '{}' importiert", trophies::import_set(&mut open()?, &read(file, sets::MAX_FILE)?, None)?)),
+        ["reset", set] => Err(tr!("Das löscht den gesamten Fortschritt von '{set}'. Zum Ausführen --confirm anhängen.", "This deletes all progress of '{set}'. Add --confirm to do it.").into()),
+        ["import", file] => Ok(tr!("Set '{}' importiert", "Set '{}' imported", trophies::import_set(&mut open()?, &read(file, sets::MAX_FILE)?, None)?)),
         ["backup", "export", file] => {
             let json = trophies::export_backup(&open()?)?;
             // create_new überschreibt kein älteres Backup.
             let mut target = fs::File::create_new(file).map_err(|e| format!("{file}: {e}"))?;
             std::io::Write::write_all(&mut target, json.as_bytes())?;
-            Ok(format!("Backup von Profil '{}' gespeichert: {file}", profiles::active(&open()?)?.name))
+            Ok(tr!("Backup von Profil '{}' gespeichert: {file}", "Backup of profile '{}' saved: {file}", profiles::active(&open()?)?.name))
         }
         ["backup", "import", file] => {
             let mut conn = open()?;
             let (source, count) = trophies::import_backup(&mut conn, &read(file, trophies::MAX_BACKUP)?)?;
-            Ok(format!("{count} Trophäen-Einträge von '{source}' ins Profil '{}' übernommen", profiles::active(&conn)?.name))
+            Ok(tr!("{count} Trophäen-Einträge von '{source}' ins Profil '{}' übernommen", "{count} trophy entries from '{source}' added to profile '{}'", profiles::active(&conn)?.name))
         }
         ["profile", "list"] => {
             let line = |p: &profiles::Profile| format!("{} {}", if p.active { "*" } else { " " }, p.name);
@@ -67,40 +91,40 @@ pub fn run(args: &[&str], data_dir: &Path) -> Result<String> {
         }
         ["profile", "create", name] => {
             profiles::create(&mut open()?, name)?;
-            Ok(format!("Profil '{}' angelegt", name.trim()))
+            Ok(tr!("Profil '{}' angelegt", "Profile '{}' created", name.trim()))
         }
         ["profile", "switch", name] => {
             let mut conn = open()?;
             let id = profiles::find(&conn, name)?.id;
             profiles::switch(&mut conn, id)?;
-            Ok(format!("Aktives Profil: {name}"))
+            Ok(tr!("Aktives Profil: {name}", "Active profile: {name}"))
         }
         ["profile", "delete", name, "--confirm"] => {
             let mut conn = open()?;
             let id = profiles::find(&conn, name)?.id;
             profiles::delete(&mut conn, id)?;
-            Ok(format!("Profil '{name}' gelöscht"))
+            Ok(tr!("Profil '{name}' gelöscht", "Profile '{name}' deleted"))
         }
-        ["profile", "delete", name] => Err(format!("Das löscht das Profil '{name}' mit seinem gesamten Spielstand. Zum Ausführen --confirm anhängen.").into()),
+        ["profile", "delete", name] => Err(tr!("Das löscht das Profil '{name}' mit seinem gesamten Spielstand. Zum Ausführen --confirm anhängen.", "This deletes the profile '{name}' with all its progress. Add --confirm to do it.").into()),
         ["watcher", "list"] => {
             let (watchers, errors) = watchers::load(&data_dir.join("watchers"));
-            let line = |w: &watchers::Watcher| format!("{} ({}): {} -> {}{}", w.id, w.name, w.log, w.set_id, if w.enabled { "" } else { ", aus" });
+            let line = |w: &watchers::Watcher| format!("{} ({}): {} -> {}{}", w.id, w.name, w.log, w.set_id, if w.enabled { String::new() } else { tr!(", aus", ", off") });
             Ok(watchers.iter().map(line).chain(errors).collect::<Vec<_>>().join("\n"))
         }
         ["watcher", "test", id, file @ ..] if file.len() < 2 => {
             let conn = open()?;
             let (watchers, errors) = watchers::load(&data_dir.join("watchers"));
-            let watcher = watchers.iter().find(|w| w.id == *id).ok_or_else(|| format!("Kein gültiger Watcher '{id}'\n{}", errors.join("\n")))?;
+            let watcher = watchers.iter().find(|w| w.id == *id).ok_or_else(|| tr!("Kein gültiger Watcher '{id}'\n{}", "No valid watcher '{id}'\n{}", errors.join("\n")))?;
             let text = match file.first() {
                 Some(file) => watchers::read_tail(Path::new(file)).map_err(|e| format!("{file}: {e}"))?,
                 None => watchers::tail(watcher, data_dir, &trophies::settings(&conn)?.watcher_folders)?,
             };
             let test = watcher.test(&conn, &text)?;
-            let mut out = format!("Probelauf: {} Zeilen, {} Treffer, nichts gespeichert", test.lines, test.hits.len());
+            let mut out = tr!("Probelauf: {} Zeilen, {} Treffer, nichts gespeichert", "Dry run: {} lines, {} matches, nothing saved", test.lines, test.hits.len());
             for hit in &test.hits {
                 write!(out, "\n  {} +{}  <- {}", hit.event, hit.amount, hit.line)?;
                 if let Some(problem) = &hit.problem {
-                    write!(out, "\n    Fehler: {problem}")?;
+                    write!(out, "\n    {}: {problem}", tr!("Fehler", "Error"))?;
                 }
             }
             Ok(out)
@@ -113,10 +137,10 @@ pub fn run(args: &[&str], data_dir: &Path) -> Result<String> {
                 settings.watcher_folders.push(folder.clone());
                 trophies::save_settings(&mut conn, &settings)?;
             }
-            Ok(format!("Log-Watcher dürfen jetzt lesen: {folder}"))
+            Ok(tr!("Log-Watcher dürfen jetzt lesen: {folder}", "Log watchers may now read: {folder}"))
         }
-        [] | ["help" | "--help" | "-h"] => Ok(USAGE.into()),
-        _ => Err(USAGE.into()),
+        [] | ["help" | "--help" | "-h"] => Ok(usage().into()),
+        _ => Err(usage().into()),
     }
 }
 
@@ -125,7 +149,7 @@ fn read(file: &str, max: u64) -> Result<String> {
 }
 
 fn emit(conn: &mut rusqlite::Connection, set: &str, event: &str, amount: &str) -> Result<String> {
-    let amount = amount.parse().map_err(|_| format!("Die Menge '{amount}' ist keine ganze Zahl"))?;
+    let amount = amount.parse().map_err(|_| tr!("Die Menge '{amount}' ist keine ganze Zahl", "The amount '{amount}' is not a whole number"))?;
     Ok(serde_json::to_string(&trophies::emit_event(conn, set, event, amount)?)?)
 }
 
@@ -133,9 +157,9 @@ fn event_args<'a>(args: &[&'a str]) -> Result<(&'a str, &'a str, i64)> {
     let (set, event, amount) = match args {
         [set, event] => (set, event, "1"),
         [set, event, "--amount", amount] => (set, event, *amount),
-        _ => return Err(USAGE.into()),
+        _ => return Err(usage().into()),
     };
-    Ok((set, event, amount.parse().map_err(|_| format!("Die Menge '{amount}' ist keine ganze Zahl"))?))
+    Ok((set, event, amount.parse().map_err(|_| tr!("Die Menge '{amount}' ist keine ganze Zahl", "The amount '{amount}' is not a whole number"))?))
 }
 
 /// Schickt ein Event über den Webhook an die laufende App, so wie es ein fremdes Skript täte.
@@ -143,7 +167,7 @@ fn webhook(conn: &rusqlite::Connection, data_dir: &Path, args: &[&str], dry_run:
     let (set_id, event_key, amount) = event_args(args)?;
     let port = trophies::settings(conn)?.port;
     let body = serde_json::json!({ "source": "platini-cli", "dry_run": dry_run, "events": [{ "set_id": set_id, "event_key": event_key, "amount": amount }] }).to_string();
-    let mut socket = TcpStream::connect(("127.0.0.1", port)).map_err(|e| format!("Platini antwortet nicht auf Port {port}, läuft die App? {e}"))?;
+    let mut socket = TcpStream::connect(("127.0.0.1", port)).map_err(|e| tr!("Platini antwortet nicht auf Port {port}, läuft die App? {e}", "Platini does not answer on port {port}, is the app running? {e}"))?;
     socket.set_read_timeout(Some(Duration::from_secs(10)))?;
     std::io::Write::write_all(
         &mut socket,
@@ -156,15 +180,16 @@ fn webhook(conn: &rusqlite::Connection, data_dir: &Path, args: &[&str], dry_run:
     )?;
     let mut response = String::new();
     socket.read_to_string(&mut response)?;
-    let (head, body) = response.split_once("\r\n\r\n").ok_or("Unerwartete Antwort")?;
+    let (head, body) = response.split_once("\r\n\r\n").ok_or_else(|| tr!("Unerwartete Antwort", "Unexpected response"))?;
     if head.split(' ').nth(1) == Some("200") { Ok(body.into()) } else { Err(body.into()) }
 }
 
 fn status(conn: &rusqlite::Connection, set_id: Option<&str>) -> Result<String> {
     let state = trophies::state(conn)?;
-    let mut out = format!("{}: Level {}, {} Punkte", state.profile.player_name, state.profile.level, state.profile.points);
+    let mut out = tr!("{}: Level {}, {} Punkte", "{}: level {}, {} points", state.profile.player_name, state.profile.level, state.profile.points);
     for set in state.sets.iter().filter(|s| set_id.is_none_or(|id| id == s.id())) {
-        write!(out, "\n{} ({}): {} von {} Trophäen", set.title(), set.id(), set.earned(), set.trophies.len())?;
+        write!(out, "\n{} ({}): ", set.title(), set.id())?;
+        out += &tr!("{} von {} Trophäen", "{} of {} trophies", set.earned(), set.trophies.len());
         if set_id.is_some() {
             for t in &set.trophies {
                 let mark = if t.unlocked_at.is_some() { "x" } else { " " };
@@ -176,7 +201,7 @@ fn status(conn: &rusqlite::Connection, set_id: Option<&str>) -> Result<String> {
         }
     }
     match set_id {
-        Some(id) if !state.sets.iter().any(|s| s.id() == id) => Err(format!("Unbekanntes Set '{id}'").into()),
+        Some(id) if !state.sets.iter().any(|s| s.id() == id) => Err(tr!("Unbekanntes Set '{id}'", "Unknown set '{id}'").into()),
         _ => Ok(out),
     }
 }

@@ -24,7 +24,7 @@ cargo audit
 
 ## Rules
 
-- The documentation is in English. Interface texts come in both languages: `tr("Deutsch", "English")` from `src/lib/i18n.ts`. Code comments and Rust error messages are in German.
+- The documentation is in English. All texts a user can see come in both languages: `tr("Deutsch", "English")` from `src/lib/i18n.ts` in the interface, `tr!("Deutsch", "English")` in Rust. The demo set is in `seed.json` and `seed.en.json`. Code comments are in German.
 - New logic gets a Rust test.
 - Always pass SQL values as parameters, never insert them into the text.
 - A new Tauri command goes into `src-tauri/build.rs` and only into the file in `src-tauri/capabilities/` whose window needs it.

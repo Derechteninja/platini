@@ -1,11 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use platini_core::{
-    auto, capture, cli_main, data_dir, detect, profiles, server,
+    auto, capture, cli_main, data_dir, detect, german, profiles, server,
     sessions::{self, Tracker},
     sets, showcase,
     trophies::{self, Result, Settings, Trophy},
-    watchers, DB_FILE,
+    tr, watchers, DB_FILE,
 };
 use rusqlite::Connection;
 use serde::Serialize;
@@ -96,11 +96,11 @@ fn take_unlocks(handle: AppHandle, app: State<Platini>) -> Reply<Vec<Trophy>> {
         return Ok(vec![]);
     }
     if unlocks.len() > 3 {
-        notify(&handle, "Trophäen verdient", &format!("{} neue Trophäen", unlocks.len()));
+        notify(&handle, &tr!("Trophäen verdient", "Trophies earned"), &tr!("{} neue Trophäen", "{} new trophies", unlocks.len()));
     } else {
         for t in &unlocks {
-            let title = if t.tier == "PLATINUM" { "Platin-Trophäe verdient" } else { "Trophäe verdient" };
-            notify(&handle, title, &format!("{} – {}", t.title, t.description));
+            let title = if t.tier == "PLATINUM" { tr!("Platin-Trophäe verdient", "Platinum trophy earned") } else { tr!("Trophäe verdient", "Trophy earned") };
+            notify(&handle, &title, &format!("{} – {}", t.title, t.description));
         }
     }
     Ok(if settings.popup_overlay { unlocks } else { vec![] })
@@ -142,7 +142,7 @@ fn capture_platinum(handle: &AppHandle, trophy: Trophy, settings: &Settings) {
 /// Nimmt das Bild der erfundenen Spielszene statt des Bildschirms.
 fn showcase_screenshot(handle: &AppHandle, trophy: &Trophy) -> Result<()> {
     let app = handle.state::<Platini>();
-    let scene = handle.asset_resolver().get("showcase/spiel.webp".into()).ok_or("showcase/spiel.webp fehlt")?;
+    let scene = handle.asset_resolver().get("showcase/spiel.webp".into()).ok_or_else(|| tr!("showcase/spiel.webp fehlt", "showcase/spiel.webp is missing"))?;
     // Noch WebP: Browser achten auf den Inhalt, und `save_banner` ersetzt die Datei gleich durch ein PNG.
     let file = format!("{}.png", capture::file_stem(trophy));
     std::fs::write(app.data_dir.join("screenshots").join(&file), scene.bytes)?;
@@ -154,7 +154,7 @@ fn showcase_screenshot(handle: &AppHandle, trophy: &Trophy) -> Result<()> {
 #[tauri::command(async)]
 fn showcase_beat(app: State<Platini>, action: &str) -> Reply<Vec<Value>> {
     if !app.showcase {
-        return Err("Nur mit --showcase möglich".into());
+        return Err(tr!("Nur mit --showcase möglich", "Only possible with --showcase"));
     }
     showcase::beat(action, &app.data_dir).map_err(text)
 }
@@ -172,7 +172,7 @@ fn cursor_point(handle: &AppHandle) -> Result<(i32, i32)> {
 fn png_body<'a>(request: &'a Request) -> Reply<&'a [u8]> {
     match request.body() {
         InvokeBody::Raw(bytes) if bytes.starts_with(b"\x89PNG\r\n\x1a\n") => Ok(bytes),
-        _ => Err("Erwartet wird ein PNG-Bild".into()),
+        _ => Err(tr!("Erwartet wird ein PNG-Bild", "A PNG image is expected")),
     }
 }
 
@@ -185,9 +185,9 @@ fn header<'a>(request: &'a Request, name: &str) -> Reply<&'a str> {
 fn save_banner(app: State<Platini>, request: Request) -> Reply<()> {
     let id = header(&request, "trophy-id")?.parse().map_err(text)?;
     let trophy = trophies::reveal(&app.db.lock().unwrap(), id).map_err(text)?;
-    let file = trophy.screenshot.ok_or("Diese Trophäe hat keinen Screenshot")?;
+    let file = trophy.screenshot.ok_or_else(|| tr!("Diese Trophäe hat keinen Screenshot", "This trophy has no screenshot"))?;
     if !capture::is_capture_name(&file, ".png") {
-        return Err("Ungültiger Dateiname".into());
+        return Err(tr!("Ungültiger Dateiname", "Invalid file name"));
     }
     let folder = app.data_dir.join("screenshots");
     let target = platini_core::inside(&folder, &folder.join(file)).map_err(text)?;
@@ -267,7 +267,7 @@ fn list_watchers(app: State<Platini>) -> Vec<WatcherView> {
 #[tauri::command(async)]
 fn test_watcher(app: State<Platini>, id: &str, sample: Option<&str>) -> Reply<watchers::Test> {
     let (watchers, _) = watchers::load(&app.data_dir.join("watchers"));
-    let watcher = watchers.iter().find(|w| w.id == id).ok_or("Diesen Watcher gibt es nicht mehr")?;
+    let watcher = watchers.iter().find(|w| w.id == id).ok_or_else(|| tr!("Diesen Watcher gibt es nicht mehr", "This watcher no longer exists"))?;
     let conn = app.db.lock().unwrap();
     let run = || match sample {
         Some(sample) => watcher.test(&conn, sample),
@@ -323,21 +323,21 @@ fn register_hotkeys(handle: &AppHandle, settings: &Settings) -> Result<()> {
                     action(handle);
                 }
             })
-            .map_err(|e| format!("Tastenkürzel '{keys}' ist ungültig oder schon belegt: {e}"))?;
+            .map_err(|e| tr!("Tastenkürzel '{keys}' ist ungültig oder schon belegt: {e}", "Shortcut '{keys}' is invalid or already in use: {e}"))?;
     }
     Ok(())
 }
 
 fn start_server(handle: &AppHandle, port: u16) -> Result<()> {
     let app = handle.state::<Platini>();
-    let listener = server::bind(port).map_err(|e| format!("Port {port} ist nicht verfügbar: {e}"))?;
+    let listener = server::bind(port).map_err(|e| tr!("Port {port} ist nicht verfügbar: {e}", "Port {port} is not available: {e}"))?;
     let api = Arc::new(server::Api::new(trophies::open(&app.data_dir.join(DB_FILE))?, server::load_token(&app.data_dir)?, app.stream.clone()));
     let task = tauri::async_runtime::spawn(async move {
         match tokio::net::TcpListener::from_std(listener) {
             Ok(listener) => {
                 let _ = axum::serve(listener, server::router(api)).await;
             }
-            Err(e) => eprintln!("API-Server: {e}"),
+            Err(e) => eprintln!("{}", tr!("API-Server: {e}", "API server: {e}")),
         }
     });
     if let Some(old) = app.server.lock().unwrap().replace(task) {
@@ -389,7 +389,7 @@ fn monitor_at(window: &WebviewWindow, x: f64, y: f64) -> tauri::Result<Option<Mo
 fn refresh_desktop(handle: &AppHandle, state: &trophies::State, settings: &Settings) -> tauri::Result<()> {
     if let Some(tray) = handle.tray_by_id(TRAY) {
         tray.set_menu(Some(tray_menu(handle, &state.profiles, settings)?))?;
-        tray.set_tooltip(Some(format!("Platini – Profil {}", state.profile.player_name)))?;
+        tray.set_tooltip(Some(tr!("Platini – Profil {}", "Platini – profile {}", state.profile.player_name)))?;
     }
     let Some(hud) = handle.get_webview_window("hud") else { return Ok(()) };
     let has_pins = state.sets.iter().any(|s| s.trophies.iter().any(|t| t.pinned));
@@ -413,7 +413,7 @@ fn notify(handle: &AppHandle, title: &str, body: &str) {
     // Linux-Desktops werten HTML im Text aus, und der kommt aus importierten Sets.
     let body = if cfg!(target_os = "linux") { body.replace('&', "&amp;").replace('<', "&lt;") } else { body.into() };
     if let Err(e) = handle.notification().builder().title(title).body(body).show() {
-        eprintln!("Systembenachrichtigung nicht möglich: {e}");
+        eprintln!("{}", tr!("Systembenachrichtigung nicht möglich: {e}", "System notification failed: {e}"));
     }
 }
 
@@ -460,7 +460,7 @@ fn watch(handle: AppHandle, mut conn: Connection) {
             Ok(())
         })();
         if let Err(e) = result {
-            eprintln!("Überwachung der Datenbank: {e}");
+            eprintln!("{}", tr!("Überwachung der Datenbank: {e}", "Watching the database: {e}"));
         }
         std::thread::sleep(Duration::from_millis(100));
     }
@@ -470,7 +470,7 @@ fn watch_sets(handle: AppHandle, mut conn: Connection) {
     let folder = handle.state::<Platini>().data_dir.join("sets");
     warn(&handle, "sets", sets::scan(&mut conn, &folder));
     let result = sets::watch(&folder, || warn(&handle, "sets", sets::scan(&mut conn, &folder)));
-    warn(&handle, "sets-watch", result.err().map(|e| format!("Der Ordner sets/ wird nicht überwacht: {e}")));
+    warn(&handle, "sets-watch", result.err().map(|e| tr!("Der Ordner sets/ wird nicht überwacht: {e}", "The sets/ folder is not being watched: {e}")));
 }
 
 /// Erkennt laufende Spiele der Launcher und zählt ihre Spielzeit.
@@ -494,7 +494,7 @@ fn watch_games(handle: AppHandle, mut conn: Connection) -> Result<()> {
             }
             Ok(())
         })();
-        warn(&handle, "games", result.err().map(|e| format!("Spielzeit-Erfassung: {e}")));
+        warn(&handle, "games", result.err().map(|e| tr!("Spielzeit-Erfassung: {e}", "Playtime tracking: {e}")));
         std::thread::sleep(Duration::from_secs(5));
     }
 }
@@ -528,7 +528,7 @@ fn watch_logs(handle: AppHandle, mut conn: Connection) {
                     }
                 }
             }
-            Err(e) => messages.push(format!("Log-Watcher: {e}")),
+            Err(e) => messages.push(tr!("Log-Watcher: {e}", "Log watchers: {e}")),
         }
         messages.extend(problems.iter().map(|(id, problem)| format!("Watcher '{id}': {problem}")));
         warn(&handle, "watchers", messages);
@@ -537,19 +537,19 @@ fn watch_logs(handle: AppHandle, mut conn: Connection) {
 }
 
 fn tray_menu(handle: &AppHandle, profiles: &[profiles::Profile], settings: &Settings) -> tauri::Result<Menu<Wry>> {
-    let profile_menu = Submenu::new(handle, "Profil", true)?;
+    let profile_menu = Submenu::new(handle, tr!("Profil", "Profile"), true)?;
     for p in profiles {
-        let label = if p.active { format!("{} (aktiv)", p.name) } else { p.name.clone() };
+        let label = if p.active { tr!("{} (aktiv)", "{} (active)", p.name) } else { p.name.clone() };
         profile_menu.append(&MenuItem::with_id(handle, format!("profile:{}", p.id), label, !p.active, None::<&str>)?)?;
     }
     Menu::with_items(
         handle,
         &[
-            &MenuItem::with_id(handle, "open", "Übersicht öffnen", true, None::<&str>)?,
+            &MenuItem::with_id(handle, "open", tr!("Übersicht öffnen", "Open overview"), true, None::<&str>)?,
             &profile_menu,
             &CheckMenuItem::with_id(handle, "hud_visible", "Mini-HUD", true, settings.hud_visible, None::<&str>)?,
-            &CheckMenuItem::with_id(handle, "do_not_disturb", "Bitte nicht stören", true, settings.do_not_disturb, None::<&str>)?,
-            &MenuItem::with_id(handle, "quit", "Beenden", true, None::<&str>)?,
+            &CheckMenuItem::with_id(handle, "do_not_disturb", tr!("Bitte nicht stören", "Do not disturb"), true, settings.do_not_disturb, None::<&str>)?,
+            &MenuItem::with_id(handle, "quit", tr!("Beenden", "Quit"), true, None::<&str>)?,
         ],
     )
 }
@@ -633,17 +633,17 @@ fn setup(handle: &AppHandle, mode: Mode) -> Result<()> {
     });
     if !showcase {
         if let Err(e) = build_tray(handle) {
-            eprintln!("Kein Tray-Symbol möglich: {e}");
+            eprintln!("{}", tr!("Kein Tray-Symbol möglich: {e}", "No tray icon available: {e}"));
         }
     }
     warn(handle, "hotkeys", register_hotkeys(handle, &settings).err().map(text));
-    warn(handle, "server", start_server(handle, settings.port).err().map(|e| format!("API-Server: {e}")));
+    warn(handle, "server", start_server(handle, settings.port).err().map(|e| tr!("API-Server: {e}", "API server: {e}")));
     // Erst hier, sonst fragen die Seiten nach Daten, bevor es sie gibt (deshalb "create": false in tauri.conf.json).
     if showcase {
         showcase_window(handle, mode == Mode::ShowcasePaused)?;
     } else {
         for config in &handle.config().app.windows {
-            WebviewWindowBuilder::from_config(handle, config)?.build()?;
+            WebviewWindowBuilder::from_config(handle, config)?.initialization_script(format!("window.german = {}", german())).build()?;
         }
     }
     let (watcher, importer) = (trophies::open(&db)?, trophies::open(&db)?);
@@ -654,7 +654,7 @@ fn setup(handle: &AppHandle, mode: Mode) -> Result<()> {
     let (first, second) = (handle.clone(), handle.clone());
     std::thread::spawn(move || {
         let result = watch_games(first.clone(), games);
-        warn(&first, "games", result.err().map(|e| format!("Spielzeit-Erfassung: {e}")));
+        warn(&first, "games", result.err().map(|e| tr!("Spielzeit-Erfassung: {e}", "Playtime tracking: {e}")));
     });
     std::thread::spawn(move || watch_logs(second, logs));
     Ok(())
@@ -702,7 +702,7 @@ fn run_app(mode: Mode) -> Result<()> {
                 let app = handle.state::<Platini>();
                 let result = app.tracker.lock().unwrap().flush(&app.db.lock().unwrap());
                 if let Err(e) = result {
-                    eprintln!("Spielzeit nicht gesichert: {e}");
+                    eprintln!("{}", tr!("Spielzeit nicht gesichert: {e}", "Playtime not saved: {e}"));
                 }
             }
         });

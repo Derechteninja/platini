@@ -56,6 +56,9 @@ CREATE TABLE IF NOT EXISTS user_trophies (
   signature BLOB NOT NULL
 );";
 
+/// Demo-Set auf Deutsch und Englisch
+const SEED: [&str; 2] = [include_str!("../seed.json"), include_str!("../seed.en.json")];
+
 const SCHEMA_V2: &str = "
 ALTER TABLE trophy_sets ADD COLUMN banner TEXT;
 ALTER TABLE trophy_sets ADD COLUMN playtime_seconds INTEGER NOT NULL DEFAULT 0;
@@ -334,7 +337,7 @@ fn init(mut conn: Connection, key_file: Option<&Path>) -> Result<Connection> {
         tx.execute_batch(SCHEMA_V2)?;
     }
     if version < 3 {
-        tx.execute_batch(SCHEMA_V3)?;
+        tx.execute_batch(&SCHEMA_V3.replace("'Spieler'", &tr!("'Spieler'", "'Player'")))?;
     }
     // Innerhalb der Transaktion, damit App und platini-cli nicht gleichzeitig zwei Schlüssel anlegen.
     let key = match key_file {
@@ -342,8 +345,9 @@ fn init(mut conn: Connection, key_file: Option<&Path>) -> Result<Connection> {
         Some(file) => match crate::read_secret(file)? {
             Some(key) => key,
             None if version >= 4 && tx.query_row("SELECT count(*) > 0 FROM user_trophies", [], |r| r.get(0))? => {
-                return Err(format!(
+                return Err(tr!(
                     "Der Signaturschlüssel {} fehlt oder ist beschädigt. Ohne ihn gilt der Spielstand nicht. Kopiere die Datei zurück, oder benenne platini.db um und spiele ein Backup ein.",
+                    "The signing key {} is missing or damaged. Without it your progress is not valid. Copy the file back, or rename platini.db and import a backup.",
                     file.display()
                 )
                 .into())
@@ -358,7 +362,7 @@ fn init(mut conn: Connection, key_file: Option<&Path>) -> Result<Connection> {
         tx.execute_batch("PRAGMA user_version = 4")?;
     }
     if tx.query_row("SELECT count(*) = 0 FROM trophy_sets", [], |r| r.get(0))? {
-        write_set(&tx, &parse_set(include_str!("../seed.json"), None)?)?;
+        write_set(&tx, &parse_set(if crate::german() { SEED[0] } else { SEED[1] }, None)?)?;
     }
     tx.commit()?;
     Ok(conn)
@@ -384,11 +388,11 @@ fn parse_set(json: &str, assets: Option<(&Path, &str)>) -> Result<SetFile> {
     check_set(&set)?;
     let files = set.trophies.iter_mut().flat_map(|t| [&mut t.icon, &mut t.sound]).chain([&mut set.banner]);
     for file in files.flatten() {
-        let (folder, prefix) = assets.ok_or("Bilder und Sounds gehen nur über den Ordner sets/")?;
+        let (folder, prefix) = assets.ok_or_else(|| tr!("Bilder und Sounds gehen nur über den Ordner sets/", "Images and sounds only work through the sets/ folder"))?;
         if !folder.join(&*file).is_file() {
-            return Err(format!("Datei '{file}' fehlt").into());
+            return Err(tr!("Datei '{file}' fehlt", "File '{file}' is missing").into());
         }
-        crate::inside(folder, &folder.join(&*file)).and_then(|real| check_asset(&real)).map_err(|e| format!("Datei '{file}': {e}"))?;
+        crate::inside(folder, &folder.join(&*file)).and_then(|real| check_asset(&real)).map_err(|e| tr!("Datei '{file}': {e}", "File '{file}': {e}"))?;
         *file = format!("{prefix}{file}");
     }
     Ok(set)
@@ -399,7 +403,7 @@ fn check_asset(path: &Path) -> Result<()> {
     let mut head = vec![];
     let file = File::open(path)?;
     if file.metadata()?.len() > MAX_ASSET {
-        return Err(format!("größer als {} MB", MAX_ASSET / 1024 / 1024).into());
+        return Err(tr!("größer als {} MB", "larger than {} MB", MAX_ASSET / 1024 / 1024).into());
     }
     file.take(4096).read_to_end(&mut head)?;
     let riff = |kind: &[u8]| head.starts_with(b"RIFF") && head.get(8..12) == Some(kind);
@@ -418,38 +422,38 @@ fn check_asset(path: &Path) -> Result<()> {
         }
         _ => false,
     };
-    if valid { Ok(()) } else { Err("Der Inhalt passt nicht zur Endung".into()) }
+    if valid { Ok(()) } else { Err(tr!("Der Inhalt passt nicht zur Endung", "The content does not match the file extension").into()) }
 }
 
 fn check_set(set: &SetFile) -> Result<()> {
     let is_text = |text: &str, max: usize| !text.trim().is_empty() && text.chars().count() <= max && !text.chars().any(char::is_control);
     if !is_text(&set.id, 64) || !is_text(&set.title, 200) {
-        return Err("Das Set braucht eine id (höchstens 64 Zeichen) und einen title (höchstens 200)".into());
+        return Err(tr!("Das Set braucht eine id (höchstens 64 Zeichen) und einen title (höchstens 200)", "The set needs an id (at most 64 characters) and a title (at most 200)").into());
     }
     if !(1..=MAX_TROPHIES).contains(&set.trophies.len()) {
-        return Err(format!("Ein Set braucht 1 bis {MAX_TROPHIES} Trophäen").into());
+        return Err(tr!("Ein Set braucht 1 bis {MAX_TROPHIES} Trophäen", "A set needs 1 to {MAX_TROPHIES} trophies").into());
     }
     let mut slugs = HashSet::new();
     for t in &set.trophies {
         let problem = if !is_text(&t.slug, 64) {
-            "slug braucht 1 bis 64 Zeichen"
+            tr!("slug braucht 1 bis 64 Zeichen", "slug needs 1 to 64 characters")
         } else if !is_text(&t.title, 200) || t.description.chars().count() > 1000 {
-            "title braucht 1 bis 200 Zeichen, description höchstens 1000"
+            tr!("title braucht 1 bis 200 Zeichen, description höchstens 1000", "title needs 1 to 200 characters, description at most 1000")
         } else if !slugs.insert(&t.slug) {
-            "slug kommt doppelt vor"
+            tr!("slug kommt doppelt vor", "slug appears twice")
         } else if !TIERS.contains(&t.tier.as_str()) {
-            "tier muss BRONZE, SILVER, GOLD oder PLATINUM sein"
+            tr!("tier muss BRONZE, SILVER, GOLD oder PLATINUM sein", "tier must be BRONZE, SILVER, GOLD or PLATINUM")
         } else if !(1..=MAX_TARGET).contains(&t.target) {
-            "target muss zwischen 1 und 1000000000 liegen"
+            tr!("target muss zwischen 1 und 1000000000 liegen", "target must be between 1 and 1000000000")
         } else if t.tier == "PLATINUM" && (t.dlc || t.target > 1) {
-            "Platin darf weder dlc noch target haben"
+            tr!("Platin darf weder dlc noch target haben", "Platinum cannot have dlc or target")
         } else {
             continue;
         };
-        return Err(format!("Trophäe '{}' ist ungültig: {problem}", t.slug).into());
+        return Err(tr!("Trophäe '{}' ist ungültig: {problem}", "Trophy '{}' is invalid: {problem}", t.slug).into());
     }
     if set.trophies.iter().filter(|t| t.tier == "PLATINUM").count() > 1 {
-        return Err("Ein Set darf nur eine Platin-Trophäe haben".into());
+        return Err(tr!("Ein Set darf nur eine Platin-Trophäe haben", "A set can only have one platinum trophy").into());
     }
     let images = set.trophies.iter().map(|t| &t.icon).chain([&set.banner]).flatten().map(|f| (f, &["png", "jpg", "jpeg", "webp", "svg"][..]));
     let sounds = set.trophies.iter().filter_map(|t| t.sound.as_ref()).map(|f| (f, &["mp3", "wav", "ogg"][..]));
@@ -459,7 +463,7 @@ fn check_set(set: &SetFile) -> Result<()> {
         // Nur Pfade innerhalb des Set-Ordners: kein "..", kein absoluter Pfad, kein Laufwerk
         let inside = !file.contains(['\\', ':']) && path.components().all(|c| matches!(c, Component::Normal(_)));
         if !inside || !extensions.contains(&extension.as_str()) {
-            return Err(format!("Datei '{file}' ist nicht erlaubt (nur {} im Set-Ordner)", extensions.join(", ")).into());
+            return Err(tr!("Datei '{file}' ist nicht erlaubt (nur {} im Set-Ordner)", "File '{file}' is not allowed (only {} in the set folder)", extensions.join(", ")).into());
         }
     }
     Ok(())
@@ -483,7 +487,7 @@ fn write_set(tx: &Transaction, set: &SetFile) -> Result<()> {
                icon = excluded.icon, sound = excluded.sound",
             params![set.id, t.slug, t.title, t.description, t.tier, unlock_type, t.target, t.hidden, !t.dlc, t.icon, t.sound],
         )
-        .map_err(|e| format!("Trophäe '{}' ist ungültig: {e}", t.slug))?;
+        .map_err(|e| tr!("Trophäe '{}' ist ungültig: {e}", "Trophy '{}' is invalid: {e}", t.slug))?;
     }
     Ok(())
 }
@@ -599,7 +603,7 @@ pub fn emit_event(conn: &mut Connection, set_id: &str, event_key: &str, amount: 
 /// Wie `emit_event`, aber innerhalb einer Transaktion. Ohne Commit ist das ein Probelauf.
 pub fn emit_in(tx: &Transaction, set_id: &str, event_key: &str, amount: i64) -> Result<Vec<Trophy>> {
     if amount < 1 {
-        return Err("Die Menge muss mindestens 1 sein".into());
+        return Err(tr!("Die Menge muss mindestens 1 sein", "The amount must be at least 1").into());
     }
     let now = now();
     let mut set: Vec<Trophy> = load(tx)?.into_iter().filter(|t| t.set_id == set_id).collect();
@@ -608,9 +612,9 @@ pub fn emit_in(tx: &Transaction, set_id: &str, event_key: &str, amount: i64) -> 
     let t = set
         .iter_mut()
         .find(|t| t.slug == event_key)
-        .ok_or_else(|| format!("Unbekanntes Event '{event_key}' im Set '{set_id}'"))?;
+        .ok_or_else(|| tr!("Unbekanntes Event '{event_key}' im Set '{set_id}'", "Unknown event '{event_key}' in set '{set_id}'"))?;
     if t.tier == "PLATINUM" {
-        return Err("Platin wird automatisch vergeben und hat kein eigenes Event".into());
+        return Err(tr!("Platin wird automatisch vergeben und hat kein eigenes Event", "Platinum is awarded automatically and has no event of its own").into());
     }
     if t.unlocked_at.is_none() {
         t.current_progress = t.current_progress.saturating_add(amount).min(t.target_value);
@@ -716,7 +720,7 @@ pub fn reset_set(conn: &Connection, set_id: &str) -> Result<()> {
 
 pub fn set_exists(conn: &Connection, set_id: &str) -> Result<()> {
     match conn.query_row("SELECT count(*) FROM trophy_sets WHERE id = ?1", [set_id], |r| r.get(0))? {
-        0 => Err(format!("Unbekanntes Set '{set_id}'").into()),
+        0 => Err(tr!("Unbekanntes Set '{set_id}'", "Unknown set '{set_id}'").into()),
         _ => Ok(()),
     }
 }
@@ -724,7 +728,7 @@ pub fn set_exists(conn: &Connection, set_id: &str) -> Result<()> {
 /// Das Spiel meldet gespielte Sekunden, Platini zählt sie nur zusammen.
 pub fn add_playtime(conn: &Connection, set_id: &str, seconds: i64) -> Result<()> {
     if !(1..=86_400).contains(&seconds) {
-        return Err("seconds muss zwischen 1 und 86400 liegen".into());
+        return Err(tr!("seconds muss zwischen 1 und 86400 liegen", "seconds must be between 1 and 86400").into());
     }
     set_exists(conn, set_id)?;
     conn.execute(
@@ -738,13 +742,13 @@ pub fn add_playtime(conn: &Connection, set_id: &str, seconds: i64) -> Result<()>
 pub fn set_pinned(conn: &mut Connection, trophy_id: i64, pinned: bool) -> Result<()> {
     let tx = conn.transaction_with_behavior(Immediate)?;
     let trophies = load(&tx)?;
-    let trophy = trophies.iter().find(|t| t.id == trophy_id).ok_or("Unbekannte Trophäe")?;
+    let trophy = trophies.iter().find(|t| t.id == trophy_id).ok_or_else(|| tr!("Unbekannte Trophäe", "Unknown trophy"))?;
     if pinned {
         if trophy.unlocked_at.is_some() {
-            return Err("Verdiente Trophäen lassen sich nicht anpinnen".into());
+            return Err(tr!("Verdiente Trophäen lassen sich nicht anpinnen", "Earned trophies cannot be pinned").into());
         }
         if !trophy.pinned && trophies.iter().filter(|t| t.pinned).count() >= MAX_PINS {
-            return Err(format!("Es lassen sich höchstens {MAX_PINS} Trophäen anpinnen").into());
+            return Err(tr!("Es lassen sich höchstens {MAX_PINS} Trophäen anpinnen", "At most {MAX_PINS} trophies can be pinned").into());
         }
         tx.execute("INSERT OR IGNORE INTO pins (profile_id, trophy_id) VALUES (?1, ?2)", [trophy.profile_id, trophy.id])?;
     } else {
@@ -755,7 +759,7 @@ pub fn set_pinned(conn: &mut Connection, trophy_id: i64, pinned: bool) -> Result
 
 /// Eine einzelne Trophäe ohne Spoiler-Schutz
 pub fn reveal(conn: &Connection, trophy_id: i64) -> Result<Trophy> {
-    load(conn)?.into_iter().find(|t| t.id == trophy_id).ok_or_else(|| "Unbekannte Trophäe".into())
+    load(conn)?.into_iter().find(|t| t.id == trophy_id).ok_or_else(|| tr!("Unbekannte Trophäe", "Unknown trophy").into())
 }
 
 pub fn set_screenshot(conn: &Connection, t: &Trophy, file: &str) -> Result<()> {
@@ -790,10 +794,10 @@ pub fn merge_settings(old: &Settings, patch: serde_json::Map<String, serde_json:
         new.watcher_folders.dedup();
     }
     if new.port < 1024 {
-        return Err("Der Port muss zwischen 1024 und 65535 liegen".into());
+        return Err(tr!("Der Port muss zwischen 1024 und 65535 liegen", "The port must be between 1024 and 65535").into());
     }
     if !new.hotkey_main.is_empty() && new.hotkey_main.eq_ignore_ascii_case(&new.hotkey_hud) {
-        return Err("Beide Tastenkürzel sind gleich".into());
+        return Err(tr!("Beide Tastenkürzel sind gleich", "Both shortcuts are the same").into());
     }
     Ok(new)
 }
@@ -863,9 +867,9 @@ fn reported_playtime(conn: &Connection, profile_id: i64) -> Result<HashMap<Strin
 pub fn import_backup(conn: &mut Connection, json: &str) -> Result<(String, usize)> {
     let backup: Backup = serde_json::from_str(json)?;
     let (source, key) = match (backup.version, &backup.profile) {
-        (1, None) => ("Spieler".to_string(), BACKUP_KEY.to_vec()),
+        (1, None) => (tr!("Spieler", "Player").to_string(), BACKUP_KEY.to_vec()),
         (2, Some(p)) => (p.name.clone(), profile_key(BACKUP_KEY, &unhex(&p.salt)?)),
-        _ => return Err(format!("Backup-Version {} wird nicht unterstützt", backup.version).into()),
+        _ => return Err(tr!("Backup-Version {} wird nicht unterstützt", "Backup version {} is not supported", backup.version).into()),
     };
     let tx = conn.transaction_with_behavior(Immediate)?;
     let profile_id = profiles::active(&tx)?.id;
@@ -877,7 +881,7 @@ pub fn import_backup(conn: &mut Connection, json: &str) -> Result<(String, usize
     }
     for (set_id, seconds) in &backup.playtime_seconds {
         if !(0..=MAX_SECONDS).contains(seconds) {
-            return Err(format!("Die Spielzeit von '{set_id}' im Backup ist ungültig, nichts übernommen").into());
+            return Err(tr!("Die Spielzeit von '{set_id}' im Backup ist ungültig, nichts übernommen", "The playtime of '{set_id}' in the backup is invalid, nothing was imported").into());
         }
         tx.execute(
             "INSERT INTO playtime (profile_id, set_id, seconds) VALUES (?1, ?2, ?3)
@@ -890,11 +894,11 @@ pub fn import_backup(conn: &mut Connection, json: &str) -> Result<(String, usize
     let mut restored = 0;
     for row in &backup.progress {
         if hex(&mac(&key, &row.set_id, &row.slug, row.current_progress, row.unlocked_at).finalize().into_bytes()) != row.signature {
-            return Err(format!("Der Eintrag '{}' im Backup wurde verändert, nichts übernommen", row.slug).into());
+            return Err(tr!("Der Eintrag '{}' im Backup wurde verändert, nichts übernommen", "The entry '{}' in the backup was modified, nothing was imported", row.slug).into());
         }
         let valid = |file: &Option<String>, extension| file.as_ref().is_none_or(|f| capture::is_capture_name(f, extension));
         if !valid(&row.screenshot, ".png") || !valid(&row.clip, ".mp4") {
-            return Err(format!("Der Eintrag '{}' im Backup hat einen ungültigen Dateinamen, nichts übernommen", row.slug).into());
+            return Err(tr!("Der Eintrag '{}' im Backup hat einen ungültigen Dateinamen, nichts übernommen", "The entry '{}' in the backup has an invalid file name, nothing was imported", row.slug).into());
         }
         let Some(t) = trophies.iter_mut().find(|t| t.set_id == row.set_id && t.slug == row.slug) else { continue };
         if t.unlocked_at.is_some() || (row.unlocked_at.is_none() && row.current_progress <= t.current_progress) {
@@ -918,7 +922,7 @@ pub fn hex(bytes: &[u8]) -> String {
 
 fn unhex(text: &str) -> Result<Vec<u8>> {
     let digits: Option<Vec<u8>> = text.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
-    Ok(digits.filter(|d| d.len() % 2 == 0).ok_or("Ungültiger Hexwert im Backup")?.chunks(2).map(|c| c[0] << 4 | c[1]).collect())
+    Ok(digits.filter(|d| d.len() % 2 == 0).ok_or_else(|| tr!("Ungültiger Hexwert im Backup", "Invalid hex value in the backup"))?.chunks(2).map(|c| c[0] << 4 | c[1]).collect())
 }
 
 /// Alle Sets und das Profil; Titel, Beschreibung, Bild und Sound offener versteckter Trophäen sind maskiert.
@@ -928,8 +932,8 @@ pub fn state(conn: &Connection) -> Result<State> {
     let points = unlocked().map(|t| points(&t.tier)).sum();
     let earned = TIERS.iter().map(|tier| (tier.to_string(), unlocked().filter(|t| t.tier == *tier).count())).collect();
     for t in trophies.iter_mut().filter(|t| t.is_hidden && t.unlocked_at.is_none()) {
-        t.title = "Versteckte Trophäe".into();
-        t.description = "Spiele weiter, um mehr zu erfahren.".into();
+        t.title = tr!("Versteckte Trophäe", "Hidden trophy");
+        t.description = tr!("Spiele weiter, um mehr zu erfahren.", "Keep playing to find out more.");
         (t.icon, t.sound) = (None, None);
     }
     let profile = profiles::active(conn)?;
@@ -1011,6 +1015,15 @@ mod tests {
                 emit_event(conn, DEMO_SET, &t.slug, t.target_value).unwrap();
             }
         }
+    }
+
+    #[test]
+    fn both_demo_sets_differ_only_in_their_texts() {
+        let rules = |json| {
+            let set = parse_set(json, None).unwrap();
+            (set.id, set.trophies.into_iter().map(|t| (t.slug, t.tier, t.target, t.hidden)).collect::<Vec<_>>())
+        };
+        assert_eq!(rules(SEED[0]), rules(SEED[1]));
     }
 
     #[test]

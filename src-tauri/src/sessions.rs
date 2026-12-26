@@ -93,7 +93,7 @@ impl Tracker {
                         Ok(0) => {}
                         Ok(_) => events.push(event("session_stop", &live)),
                         Err(e) => {
-                            eprintln!("Sitzung nicht gespeichert, nächster Versuch folgt: {e}");
+                            eprintln!("{}", tr!("Sitzung nicht gespeichert, nächster Versuch folgt: {e}", "Session not saved, trying again: {e}"));
                             open.push(live);
                         }
                     }
@@ -168,7 +168,7 @@ pub fn games(conn: &Connection) -> Result<Vec<Game>> {
 /// Ordnet ein Spiel einem Set zu. `ignored` beendet die Erfassung, bisherige Zeit bleibt stehen.
 pub fn link(conn: &Connection, game_id: &str, set_id: Option<&str>, ignored: bool) -> Result<()> {
     if conn.execute("UPDATE games SET set_id = ?2, ignored = ?3 WHERE id = ?1", params![game_id, set_id, ignored])? == 0 {
-        return Err(format!("Unbekanntes Spiel '{game_id}'").into());
+        return Err(tr!("Unbekanntes Spiel '{game_id}'", "Unknown game '{game_id}'").into());
     }
     Ok(())
 }
@@ -200,7 +200,7 @@ pub fn import(conn: &Connection, profile_id: i64, sessions: &[BackupSession]) ->
     for s in sessions {
         let length = s.ended_at.saturating_sub(s.started_at).min(trophies::MAX_SECONDS);
         if s.game_id.is_empty() || s.game_id.len() > 512 || s.title.len() > 1024 || s.started_at < 0 || !(0..=length).contains(&s.seconds) {
-            return Err(format!("Die Sitzung von '{}' im Backup ist ungültig, nichts übernommen", s.title).into());
+            return Err(tr!("Die Sitzung von '{}' im Backup ist ungültig, nichts übernommen", "The session of '{}' in the backup is invalid, nothing was imported", s.title).into());
         }
         conn.execute("INSERT OR IGNORE INTO games (id, title, set_id) VALUES (?1, ?2, ?3)", params![s.game_id, s.title, s.set_id])?;
         conn.execute(

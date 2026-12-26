@@ -1,0 +1,21 @@
+{
+  "id": "demo",
+  "title": "Star Voyage (Demo)",
+  "trophies": [
+    { "slug": "platinum", "tier": "PLATINUM", "title": "Legend of the Stars", "description": "Earn all base trophies." },
+    { "slug": "final_boss", "tier": "GOLD", "title": "The Last Guardian", "description": "Defeat the final boss." },
+    { "slug": "secret_ending", "tier": "GOLD", "title": "Beyond the Horizon", "description": "Find the secret ending.", "hidden": true },
+    { "slug": "defeat_100", "tier": "SILVER", "title": "A Hundred Down", "description": "Defeat 100 enemies.", "target": 100 },
+    { "slug": "all_planets", "tier": "SILVER", "title": "Cartographer", "description": "Visit all 12 planets.", "target": 12 },
+    { "slug": "no_damage", "tier": "SILVER", "title": "Untouchable", "description": "Defeat a boss without taking damage." },
+    { "slug": "secret_room", "tier": "SILVER", "title": "Behind the Wall", "description": "Discover the hidden workshop.", "hidden": true },
+    { "slug": "first_steps", "tier": "BRONZE", "title": "First Steps", "description": "Complete the tutorial." },
+    { "slug": "collect_50", "tier": "BRONZE", "title": "Born Collector", "description": "Collect 50 star shards.", "target": 50 },
+    { "slug": "first_boss", "tier": "BRONZE", "title": "Baptism of Fire", "description": "Defeat your first boss." },
+    { "slug": "craft_item", "tier": "BRONZE", "title": "Tinkerer", "description": "Craft an item." },
+    { "slug": "upgrade_ship", "tier": "BRONZE", "title": "Full Power", "description": "Upgrade your ship." },
+    { "slug": "meet_friend", "tier": "BRONZE", "title": "Not Alone", "description": "Gain a companion." },
+    { "slug": "night_flight", "tier": "BRONZE", "title": "Nebula Flight", "description": "Fly through a nebula." },
+    { "slug": "photo", "tier": "BRONZE", "title": "Snapshot", "description": "Take a photo in space." }
+  ]
+}

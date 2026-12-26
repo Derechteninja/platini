@@ -2,7 +2,7 @@
 
 Everything beyond [download and first launch](../README.md).
 
-> Error messages, the tray menu and the output of `platini-cli` are still in German. The interface follows your system language.
+> Platini is in German on German systems and in English everywhere else. Trophies that already exist, such as the demo set, keep the language they were created in.
 
 ## Using Platini
 
@@ -27,11 +27,11 @@ Create and rename profiles under “Profiles” in the main window. You can swit
 platini-cli profile list
 platini-cli profile create "Second run"
 platini-cli profile switch "Second run"
-platini-cli profile switch "Spieler"
+platini-cli profile switch "Player"
 platini-cli profile delete "Second run" --confirm
 ```
 
-`Spieler` is the name of the first profile until you rename it. Events, backups and `platini-cli` always refer to the active profile. `backup import` also adds to the active profile, even if the backup comes from another one. The output names both. Progress from before profiles existed becomes the first profile on first launch.
+`Player` (German: `Spieler`) is the name of the first profile until you rename it. Events, backups and `platini-cli` always refer to the active profile. `backup import` also adds to the active profile, even if the backup comes from another one. The output names both. Progress from before profiles existed becomes the first profile on first launch.
 
 ## Games and their trophies
 
@@ -41,7 +41,7 @@ Where the trophies come from depends on the game:
 
 | Game | Trophies |
 | --- | --- |
-| Steam game with achievements | The game's real achievements, in German if available, otherwise in English. Platini reads them from `appcache/stats` in the Steam folder. |
+| Steam game with achievements | The game's real achievements, in your language if it is German and the game has it, otherwise in English. Platini reads them from `appcache/stats` in the Steam folder. |
 | GOG game through Heroic | The real achievements from Comet's database. Comet must be enabled for the game in Heroic. |
 | Everything else, such as games from Rockstar, Epic or a single EXE | Eight milestones for playtime and days played, plus platinum |
 

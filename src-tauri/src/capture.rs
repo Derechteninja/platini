@@ -16,7 +16,7 @@ pub fn fresh_platinums(unlocks: &[Trophy], now: i64) -> Vec<Trophy> {
 pub fn screenshot(x: i32, y: i32) -> Result<RgbaImage> {
     let monitor = match Monitor::from_point(x, y) {
         Ok(monitor) => monitor,
-        Err(_) => Monitor::all()?.into_iter().next().ok_or("Kein Bildschirm gefunden")?,
+        Err(_) => Monitor::all()?.into_iter().next().ok_or_else(|| tr!("Kein Bildschirm gefunden", "No screen found"))?,
     };
     Ok(monitor.capture_image()?)
 }
@@ -50,9 +50,9 @@ pub fn record_clip(target: &Path) -> Result<()> {
     command.args(["-t", CLIP_SECONDS, "-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p"]).arg(target);
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // CREATE_NO_WINDOW
-    let status = command.status().map_err(|e| format!("ffmpeg lässt sich nicht starten: {e}"))?;
+    let status = command.status().map_err(|e| tr!("ffmpeg lässt sich nicht starten: {e}", "ffmpeg could not be started: {e}"))?;
     if !status.success() {
-        return Err(format!("ffmpeg ist fehlgeschlagen ({status})").into());
+        return Err(tr!("ffmpeg ist fehlgeschlagen ({status})", "ffmpeg failed ({status})").into());
     }
     Ok(())
 }

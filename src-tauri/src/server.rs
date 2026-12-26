@@ -114,15 +114,15 @@ fn refuse(api: &Api, query: &HashMap<String, String>, request: &Request) -> Opti
     // Eine fremde Webseite im Browser verrät sich durch Origin, bei DNS-Rebinding durch Host.
     let local_origin = header(ORIGIN).is_none_or(|o| o.strip_prefix("http://").is_some_and(is_local));
     if !header(HOST).is_some_and(is_local) || !local_origin {
-        return Some(error(StatusCode::FORBIDDEN, "Anfragen sind nur von diesem Rechner erlaubt"));
+        return Some(error(StatusCode::FORBIDDEN, tr!("Anfragen sind nur von diesem Rechner erlaubt", "Requests are only allowed from this computer")));
     }
     let from_query = || query.get("token").filter(|_| request.uri().path() == "/api/v1/stream").map(String::as_str);
     let given = header(AUTHORIZATION).and_then(|h| h.strip_prefix("Bearer ")).or_else(from_query).unwrap_or("");
     // Hashes vergleichen, damit die Antwortzeit nichts über das Token verrät.
     if Sha256::digest(given) != Sha256::digest(&api.token) {
-        return Some(error(StatusCode::UNAUTHORIZED, "Token fehlt oder ist falsch"));
+        return Some(error(StatusCode::UNAUTHORIZED, tr!("Token fehlt oder ist falsch", "Token is missing or wrong")));
     }
-    (!api.limit.lock().unwrap().allow(Instant::now())).then(|| too_many("Zu viele Anfragen, höchstens 100 pro Sekunde"))
+    (!api.limit.lock().unwrap().allow(Instant::now())).then(|| too_many(&tr!("Zu viele Anfragen, höchstens 100 pro Sekunde", "Too many requests, at most 100 per second")))
 }
 
 /// `127.0.0.1` oder `localhost`, mit oder ohne Port
@@ -196,7 +196,7 @@ struct WebhookEvent {
 /// Nimmt mehrere Events auf einmal an: entweder alle oder keines. Mit `dry_run` wird nur geprüft.
 async fn webhook(State(api): State<Arc<Api>>, body: std::result::Result<Json<Webhook>, JsonRejection>) -> Response {
     if !api.webhook_limit.lock().unwrap().allow(Instant::now()) {
-        return too_many("Zu viele Anfragen, höchstens 5 pro Sekunde");
+        return too_many(&tr!("Zu viele Anfragen, höchstens 5 pro Sekunde", "Too many requests, at most 5 per second"));
     }
     match body {
         Ok(Json(hook)) => respond(run_webhook(&mut api.conn.lock().unwrap(), &hook)),
@@ -206,13 +206,13 @@ async fn webhook(State(api): State<Arc<Api>>, body: std::result::Result<Json<Web
 
 fn run_webhook(conn: &mut Connection, hook: &Webhook) -> Result<Value> {
     if !(1..=50).contains(&hook.events.len()) || hook.source.chars().count() > 64 {
-        return Err("Erlaubt sind 1 bis 50 events und eine source bis 64 Zeichen".into());
+        return Err(tr!("Erlaubt sind 1 bis 50 events und eine source bis 64 Zeichen", "1 to 50 events and a source of up to 64 characters are allowed").into());
     }
     let tx = conn.transaction_with_behavior(Immediate)?;
     let mut unlocked = vec![];
     for (i, event) in hook.events.iter().enumerate() {
         if event.set_id.len() > 256 || event.event_key.len() > 256 || !(1..=1_000_000).contains(&event.amount) {
-            return Err(format!("events[{i}]: Namen bis 256 Bytes und amount von 1 bis 1000000 sind erlaubt").into());
+            return Err(tr!("events[{i}]: Namen bis 256 Bytes und amount von 1 bis 1000000 sind erlaubt", "events[{i}]: names of up to 256 bytes and an amount from 1 to 1000000 are allowed").into());
         }
         unlocked.extend(trophies::emit_in(&tx, &event.set_id, &event.event_key, event.amount).map_err(|e| format!("events[{i}]: {e}"))?);
     }
@@ -235,7 +235,7 @@ async fn playtime(State(api): State<Arc<Api>>, Json(body): Json<Playtime>) -> Re
 
 async fn stream(State(api): State<Arc<Api>>, upgrade: WebSocketUpgrade) -> Response {
     if api.stream.receiver_count() >= MAX_STREAMS {
-        return too_many("Zu viele offene Streams");
+        return too_many(&tr!("Zu viele offene Streams", "Too many open streams"));
     }
     let events = api.stream.subscribe();
     // Der Server sendet nur; große eingehende Nachrichten braucht niemand.

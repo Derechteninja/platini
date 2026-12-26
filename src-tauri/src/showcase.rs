@@ -19,9 +19,9 @@ const DAY: i64 = 86_400;
 
 /// Leert den Ordner vom letzten Mal und legt den Spielstand neu an.
 pub fn prepare() -> Result<PathBuf> {
-    let dir = dirs::cache_dir().ok_or("Kein Ordner für Zwischendateien gefunden")?.join("platini-showcase");
+    let dir = dirs::cache_dir().ok_or_else(|| tr!("Kein Ordner für Zwischendateien gefunden", "No cache folder found"))?.join("platini-showcase");
     if dir.exists() {
-        fs::remove_dir_all(&dir).map_err(|e| format!("Läuft der Showcase schon? {}: {e}", dir.display()))?;
+        fs::remove_dir_all(&dir).map_err(|e| tr!("Läuft der Showcase schon? {}: {e}", "Is the showcase already running? {}: {e}", dir.display()))?;
     }
     fs::create_dir_all(&dir)?;
     seed(&dir)?;
@@ -148,7 +148,7 @@ pub fn beat(action: &str, dir: &Path) -> Result<Vec<Value>> {
             tracker.tick(&mut conn, now - 12, std::slice::from_ref(&game))?;
             tracker.tick(&mut conn, now, &[game])
         }
-        _ => Err(format!("Unbekanntes Showcase-Ereignis '{action}'").into()),
+        _ => Err(tr!("Unbekanntes Showcase-Ereignis '{action}'", "Unknown showcase event '{action}'").into()),
     }
 }
 
