@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
     "generate:sounds": "node scripts/generate_sounds.mjs",
-    "synthesize:sounds": "node scripts/synthesize_sounds.mjs"
+    "synthesize:sounds": "node scripts/synthesize_sounds.mjs",
+    "trailer": "node scripts/record_trailer.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

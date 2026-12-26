@@ -26,3 +26,5 @@ signing-key
 
 # Eigene oder über ElevenLabs erzeugte Sounds: Ihre Nutzungsrechte passen nicht unbedingt zur MIT-Lizenz.
 public/sounds/*.mp3
+# Fertiger Trailer und eigener Soundtrack
+/trailer/

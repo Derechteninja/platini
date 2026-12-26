@@ -3,7 +3,7 @@
 use platini_core::{
     auto, capture, cli_main, data_dir, detect, profiles, server,
     sessions::{self, Tracker},
-    sets,
+    sets, showcase,
     trophies::{self, Result, Settings, Trophy},
     watchers, DB_FILE,
 };
@@ -22,7 +22,7 @@ use tauri::{
     ipc::{InvokeBody, Request},
     menu::{CheckMenuItem, Menu, MenuItem, Submenu},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, Monitor, PhysicalPosition, RunEvent, State, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
+    AppHandle, Emitter, Manager, Monitor, PhysicalPosition, RunEvent, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
@@ -45,6 +45,8 @@ struct Platini {
     hud_moved: Mutex<Option<(i32, i32)>>,
     /// Laufende Spiele. Liegt hier, damit der Stand auch beim Beenden gesichert wird.
     tracker: Mutex<Tracker>,
+    /// Vorführung mit Testdaten: keine Systemmeldungen und kein Blick auf den echten Bildschirm
+    showcase: bool,
 }
 
 const TRAY: &str = "platini";
@@ -81,7 +83,14 @@ fn take_unlocks(handle: AppHandle, app: State<Platini>) -> Reply<Vec<Trophy>> {
         (trophies::take_unlocks(&mut conn).map_err(text)?, trophies::settings(&conn).map_err(text)?)
     };
     for platinum in capture::fresh_platinums(&unlocks, trophies::now()) {
-        capture_platinum(&handle, platinum, &settings);
+        if app.showcase {
+            showcase_screenshot(&handle, &platinum).map_err(text)?;
+        } else {
+            capture_platinum(&handle, platinum, &settings);
+        }
+    }
+    if app.showcase {
+        return Ok(unlocks);
     }
     if settings.do_not_disturb {
         return Ok(vec![]);
@@ -128,6 +137,26 @@ fn capture_platinum(handle: &AppHandle, trophy: Trophy, settings: &Settings) {
         });
         warn(&handle, "screenshot", result.err().map(|e| format!("Platin-Screenshot: {e}")));
     });
+}
+
+/// Nimmt das Bild der erfundenen Spielszene statt des Bildschirms.
+fn showcase_screenshot(handle: &AppHandle, trophy: &Trophy) -> Result<()> {
+    let app = handle.state::<Platini>();
+    let scene = handle.asset_resolver().get("showcase/spiel.webp".into()).ok_or("showcase/spiel.webp fehlt")?;
+    // Noch WebP: Browser achten auf den Inhalt, und `save_banner` ersetzt die Datei gleich durch ein PNG.
+    let file = format!("{}.png", capture::file_stem(trophy));
+    std::fs::write(app.data_dir.join("screenshots").join(&file), scene.bytes)?;
+    trophies::set_screenshot(&app.db.lock().unwrap(), trophy, &file)?;
+    Ok(handle.emit("platinum-screenshot", &file)?)
+}
+
+/// Nächstes Ereignis der Vorführung. Außerhalb von `--showcase` gesperrt.
+#[tauri::command(async)]
+fn showcase_beat(app: State<Platini>, action: &str) -> Reply<Vec<Value>> {
+    if !app.showcase {
+        return Err("Nur mit --showcase möglich".into());
+    }
+    showcase::beat(action, &app.data_dir).map_err(text)
 }
 
 fn cursor_point(handle: &AppHandle) -> Result<(i32, i32)> {
@@ -556,8 +585,31 @@ fn build_tray(handle: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-fn setup(handle: &AppHandle) -> Result<()> {
-    let data_dir = data_dir()?;
+/// Angehalten wartet die Vorführung auf `scripts/record_trailer.mjs`, das sie Bild für Bild weiterschaltet.
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Normal,
+    Showcase,
+    ShowcasePaused,
+}
+
+fn showcase_window(handle: &AppHandle, paused: bool) -> tauri::Result<()> {
+    let mut window = WebviewWindowBuilder::new(handle, "showcase", WebviewUrl::App("index.html".into()))
+        .title("Platini Showcase")
+        .inner_size(1280.0, 720.0)
+        .decorations(false)
+        // Lautstärke und Stummschaltung des Nutzers bleiben unberührt.
+        .incognito(true);
+    if paused {
+        window = window.initialization_script("window.showcasePaused = true");
+    }
+    // Erst nach dem Anlegen: Beim Anlegen bliebe es unter Windows ein kleines Fenster.
+    window.build()?.set_fullscreen(!paused)
+}
+
+fn setup(handle: &AppHandle, mode: Mode) -> Result<()> {
+    let showcase = mode != Mode::Normal;
+    let data_dir = if showcase { showcase::prepare()? } else { data_dir()? };
     let db = data_dir.join(DB_FILE);
     let conn = trophies::open(&db)?;
     let settings = trophies::settings(&conn)?;
@@ -577,15 +629,22 @@ fn setup(handle: &AppHandle) -> Result<()> {
         stream: broadcast::channel(256).0,
         hud_moved: Default::default(),
         tracker,
+        showcase,
     });
-    if let Err(e) = build_tray(handle) {
-        eprintln!("Kein Tray-Symbol möglich: {e}");
+    if !showcase {
+        if let Err(e) = build_tray(handle) {
+            eprintln!("Kein Tray-Symbol möglich: {e}");
+        }
     }
     warn(handle, "hotkeys", register_hotkeys(handle, &settings).err().map(text));
     warn(handle, "server", start_server(handle, settings.port).err().map(|e| format!("API-Server: {e}")));
     // Erst hier, sonst fragen die Seiten nach Daten, bevor es sie gibt (deshalb "create": false in tauri.conf.json).
-    for config in &handle.config().app.windows {
-        WebviewWindowBuilder::from_config(handle, config)?.build()?;
+    if showcase {
+        showcase_window(handle, mode == Mode::ShowcasePaused)?;
+    } else {
+        for config in &handle.config().app.windows {
+            WebviewWindowBuilder::from_config(handle, config)?.build()?;
+        }
     }
     let (watcher, importer) = (trophies::open(&db)?, trophies::open(&db)?);
     let (first, second) = (handle.clone(), handle.clone());
@@ -622,17 +681,20 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     }
 }
 
-fn run_app() -> Result<()> {
-    tauri::Builder::default()
+fn run_app(mode: Mode) -> Result<()> {
+    let mut builder = tauri::Builder::default();
+    if mode == Mode::Normal {
         // Muss das erste Plugin sein: Ein zweiter Start holt nur das laufende Fenster nach vorn.
-        .plugin(tauri_plugin_single_instance::init(|handle, _, _| show_main(handle)))
+        builder = builder.plugin(tauri_plugin_single_instance::init(|handle, _, _| show_main(handle)));
+    }
+    builder
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .setup(|app| setup(app.handle()).map_err(|e| e as Box<dyn std::error::Error>))
+        .setup(move |app| setup(app.handle(), mode).map_err(|e| e as Box<dyn std::error::Error>))
         .on_window_event(on_window_event)
         .invoke_handler(tauri::generate_handler![
             get_state, take_unlocks, show_overlay, emit_event, reset_demo, reveal_trophy, set_pinned, update_settings, save_banner, save_card,
-            create_profile, rename_profile, switch_profile, delete_profile, link_game, list_watchers, test_watcher
+            create_profile, rename_profile, switch_profile, delete_profile, link_game, list_watchers, test_watcher, showcase_beat
         ])
         .build(tauri::generate_context!())?
         .run(|handle, event| {
@@ -649,10 +711,13 @@ fn run_app() -> Result<()> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if !args.is_empty() {
-        return cli_main(&args);
-    }
-    match run_app() {
+    let mode = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        [] => Mode::Normal,
+        ["--showcase"] => Mode::Showcase,
+        ["--showcase", "--paused"] => Mode::ShowcasePaused,
+        _ => return cli_main(&args),
+    };
+    match run_app(mode) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("platini: {e}");

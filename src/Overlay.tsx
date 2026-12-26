@@ -4,7 +4,7 @@ import { getState, saveBanner, showOverlay, takeUnlocks, type SessionEvent, type
 import { drawScreenshotBanner } from "./lib/drawing";
 import Popup, { SessionPopup } from "./Popup";
 
-async function addBanner(file: string) {
+export async function addBanner(file: string) {
   const { sets } = await getState();
   for (const set of sets) {
     const platinum = set.trophies.find((t) => t.screenshot === file);

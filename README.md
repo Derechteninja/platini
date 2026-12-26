@@ -123,6 +123,48 @@ Platini wurde mit [Claude](https://claude.com/claude-code) gemacht, der KI von A
 
 Platini besteht aus Tauri v2, Rust, SQLite, React und Tailwind. Wie du es baust, steht unter [Selbst bauen](docs/bauen.md). Ideen und Verbesserungen sind willkommen, siehe [Mitmachen](CONTRIBUTING.md). Sicherheitslücken bitte wie in [Sicherheit](SECURITY.md) beschrieben melden.
 
+## Trailer
+
+Platini führt sich in 30 Sekunden selbst vor, mit erfundenen Profilen und Spielen. Dein Spielstand bleibt dabei unberührt. `Esc` beendet die Vorführung. In den Downloads von Version 0.1.0 fehlt sie noch.
+
+```sh
+platini --showcase
+```
+
+Ein Video daraus macht dieser Befehl. Er braucht [ffmpeg](https://ffmpeg.org) und unter Windows ein paar Minuten:
+
+```sh
+npm run tauri build -- --no-bundle
+npm run trailer
+```
+
+Das Ergebnis liegt in `trailer/platini-showcase.mp4`. `npm run trailer -- --check` prüft nur den Ablauf, ohne Video und ohne ffmpeg.
+
+<details>
+<summary><b>Eigene Musik unterlegen, zum Beispiel aus Suno</b></summary>
+
+<br>
+
+1. Lege den Track als `trailer/soundtrack.mp3` ab. Ein kürzerer wird wiederholt, ein längerer gekürzt.
+2. Starte `npm run trailer` noch einmal.
+
+Die Musik wird auf eine einheitliche Lautstärke gebracht, ein- und ausgeblendet und bei jeder Trophäe kurz leiser. Die Trophäen-Sounds kommen aus `public/sounds`: deine [ElevenLabs-Dateien](docs/bauen.md#trophäen-sounds) als MP3, sonst die mitgelieferten WAVs. Prüfe vor dem Veröffentlichen, ob dein Suno-Tarif das erlaubt. Der Ordner `trailer` landet nicht in Git.
+
+</details>
+
+<details>
+<summary><b>Trailer unter Linux und macOS</b></summary>
+
+<br>
+
+Das Bild-für-Bild-Verfahren gibt es nur unter Windows. Nimm die Vorführung sonst mit einem Programm wie OBS im Vollbild auf. Das Skript schneidet sie zu und ersetzt den Ton. `--start` ist die Sekunde, in der die Vorführung in deiner Aufnahme beginnt:
+
+```sh
+npm run trailer -- --video aufnahme.mp4 --start 2.5
+```
+
+</details>
+
 ## Lizenz und Marken
 
 Der Quelltext, die Grafiken und die mitgelieferten Sounds stehen unter der [MIT-Lizenz](LICENSE). Die Sounds berechnet `scripts/synthesize_sounds.mjs`, die Trophäen sind eigene Vektorgrafiken. Die eingebundenen Bibliotheken haben eigene Lizenzen.

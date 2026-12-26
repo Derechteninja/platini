@@ -8,6 +8,7 @@ pub mod profiles;
 pub mod server;
 pub mod sessions;
 pub mod sets;
+pub mod showcase;
 pub mod trophies;
 pub mod watchers;
 

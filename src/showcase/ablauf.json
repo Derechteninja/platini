@@ -1,0 +1,20 @@
+{
+  "seconds": 30,
+  "beats": [
+    { "at": 3.1, "action": "profil" },
+    { "at": 7.0, "action": "webhook" },
+    { "at": 7.4, "action": "webhook" },
+    { "at": 7.8, "action": "webhook" },
+    { "at": 8.2, "action": "webhook" },
+    { "at": 8.5, "action": "log" },
+    { "at": 10.8, "action": "cli" },
+    { "at": 12.7, "action": "spiel" },
+    { "at": 20.6, "action": "platin" }
+  ],
+  "popups": [
+    { "at": 8.7, "until": 10.1, "tier": "BRONZE" },
+    { "at": 10.1, "until": 11.5, "tier": "SILVER" },
+    { "at": 11.5, "until": 13.1, "tier": "GOLD" },
+    { "at": 21.3, "until": 24.0, "tier": "PLATINUM" }
+  ]
+}

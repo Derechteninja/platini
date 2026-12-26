@@ -17,6 +17,7 @@ const COMMANDS: &[&str] = &[
     "link_game",
     "list_watchers",
     "test_watcher",
+    "showcase_beat",
 ];
 
 fn main() {
