@@ -11,6 +11,7 @@ const SWITCHES: [keyof Settings, string][] = [
   ["platinum_clip", tr("Clip von 10 Sekunden bei Platin aufnehmen (braucht ffmpeg)", "Record a 10-second clip on platinum (needs ffmpeg)")],
   ["launcher_tracking", tr("Gestartete Spiele erkennen, mit Spielzeit und Trophäen", "Detect running games, with playtime and trophies")],
   ["session_popups", tr("Start und Ende einer Spielsitzung einblenden", "Show when a play session starts and ends")],
+  ["collect_saves", tr("Spielstände von Spielen ohne Steam-Erfolge in den Datenordner kopieren", "Copy save files of games without Steam achievements to the data folder")],
   ["close_to_tray", tr("Beim Schließen im Infobereich weiterlaufen", "Keep running in the tray when closed")],
   ["hud_visible", tr("Mini-HUD mit angepinnten Trophäen zeigen", "Show the mini HUD with pinned trophies")],
   ["hud_locked", tr("Mini-HUD fixieren, Klicks gehen ans Spiel (aus: verschiebbar)", "Lock the mini HUD, clicks go to the game (off: movable)")],

@@ -97,8 +97,8 @@ Platini turns the points from all your games into a level from 1 to 999.
 
 | Your game | Your trophies |
 | --- | --- |
-| **Steam** | The game's real achievements |
-| **GOG** through Heroic with Comet | The game's real achievements |
+| **Steam** | The game's real achievements. If the game is also on PS5, PS4 or PS3, with the tiers and the platinum trophy from PlayStation |
+| **GOG** through Heroic with Comet | The same as for Steam |
 | **Everything else**, such as Epic, Rockstar, Ubisoft, Lutris, Faugus, Minecraft or a single EXE | Eight goals for playtime and days played, plus platinum |
 
 Steam games without achievements get the eight goals, too. Want more? Build your [own set](docs/manual.md#your-own-trophy-set), read [log files](docs/manual.md#events-from-log-files-emulators-mods-scripts) or trigger trophies through the [local API](docs/manual.md#triggering-events-from-a-game).
@@ -136,6 +136,6 @@ Platini is built with Tauri v2, Rust, SQLite, React and Tailwind. [Building Plat
 
 ## License and trademarks
 
-The source code, the graphics and the included trophy sounds are under the [MIT license](LICENSE). The sounds are computed by `scripts/synthesize_sounds.mjs`, and the trophies are original vector graphics. The music in the trailer is not covered by the MIT license. Bundled libraries have their own licenses.
+The source code, the graphics and the included trophy sounds are under the [MIT license](LICENSE). The sounds are computed by `scripts/synthesize_sounds.mjs`, and the trophies are original vector graphics. The music in the trailer is not covered by the MIT license. Bundled libraries have their own licenses. The PlayStation tiers come from the dataset [Gaming Profiles 2025](https://www.kaggle.com/datasets/artyomkruglov/gaming-profiles-2025-steam-playstation-xbox) by Artyom Kruglov, published under CC0. The names of the platinum trophies belong to the publishers of the games.
 
 Platini is an independent project and is not affiliated with Sony, Valve, Epic Games, GOG, Ubisoft, Rockstar Games, Mojang, Heroic Games Launcher, Lutris, Faugus Launcher, RetroArch, ElevenLabs, Suno or Anthropic. All trademarks belong to their owners.

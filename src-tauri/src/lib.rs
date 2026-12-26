@@ -13,6 +13,8 @@ pub mod cli;
 pub mod detect;
 pub mod launchers;
 pub mod profiles;
+pub mod psn;
+pub mod saves;
 pub mod server;
 pub mod sessions;
 pub mod sets;

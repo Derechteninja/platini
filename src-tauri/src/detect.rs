@@ -86,6 +86,24 @@ fn with_launcher(guess: &Installed, installed: &[Installed]) -> Installed {
     installed.iter().find(|g| normalize(&g.path.to_string_lossy()).starts_with(&folder)).unwrap_or(guess).clone()
 }
 
+/// Programme wie Browser oder Launcher, erkannt am Dateinamen ohne Endung
+pub(crate) fn is_tool(stem: &str) -> bool {
+    let name = stem.to_lowercase();
+    TOOLS.contains(&name.as_str()) || NOT_GAMES.iter().any(|n| name.contains(n))
+}
+
+/// Ordner, in denen Spiele nur nebeneinander liegen
+pub(crate) fn is_shelf(p: &Path) -> bool {
+    let home = || dirs::home_dir().and_then(|h| fs::canonicalize(h).ok());
+    p.parent().is_none() || SHELVES.contains(&folder_name(p).to_lowercase().as_str()) || home().as_deref() == Some(p)
+}
+
+/// Kennung für Spiele, denen kein Launcher eine gibt
+pub(crate) fn exe_id(title: &str) -> String {
+    let slug: String = title.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).take(48).collect();
+    format!("exe:{slug}")
+}
+
 /// Sieht das Programm wie ein Spiel aus? `known` heißt, dass Windows es selbst als Spiel führt.
 fn guess(process: &str, known: bool) -> Option<Installed> {
     if process == launchers::MINECRAFT {
@@ -99,7 +117,7 @@ fn guess(process: &str, known: bool) -> Option<Installed> {
     let exe = fs::canonicalize(process).ok()?; // Bringt unter Windows die echte Schreibweise zurück.
     let stem = exe.file_stem()?.to_string_lossy().into_owned();
     let name = stem.to_lowercase();
-    if TOOLS.contains(&name.as_str()) || NOT_GAMES.iter().any(|n| name.contains(n)) {
+    if is_tool(&stem) {
         return None;
     }
     if let Some(bundle) = exe.ancestors().find(|p| p.extension().is_some_and(|e| e == "app")) {
@@ -107,8 +125,6 @@ fn guess(process: &str, known: bool) -> Option<Installed> {
     }
 
     let folder = exe.parent()?;
-    let home = dirs::home_dir().and_then(|h| fs::canonicalize(h).ok());
-    let is_shelf = |p: &Path| p.parent().is_none() || home.as_deref() == Some(p) || SHELVES.contains(&folder_name(p).to_lowercase().as_str());
     let levels: Vec<&Path> = folder.ancestors().take(5).take_while(|p| !is_shelf(p)).collect();
 
     if let Some((root, info)) = levels.iter().find_map(|p| Some((p, launchers::gog_info(p)?))) {
@@ -134,8 +150,7 @@ fn guess(process: &str, known: bool) -> Option<Installed> {
         None => root,
     };
     let title = unity_name(folder, &stem).or(root.map(|p| folder_name(p))).unwrap_or(stem);
-    let slug: String = title.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).take(48).collect();
-    Some(Installed { id: format!("exe:{slug}"), title, path: root.map_or(exe.clone(), |p| p.to_path_buf()) })
+    Some(Installed { id: exe_id(&title), title, path: root.map_or(exe.clone(), |p| p.to_path_buf()) })
 }
 
 fn folder_name(path: &Path) -> String {

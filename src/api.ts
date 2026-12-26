@@ -93,6 +93,7 @@ export interface Settings {
   hud_locked: boolean;
   launcher_tracking: boolean;
   session_popups: boolean;
+  collect_saves: boolean;
   watcher_folders: string[];
 }
 

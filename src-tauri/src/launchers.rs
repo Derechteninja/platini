@@ -87,6 +87,7 @@ pub fn installed(process_paths: &[String]) -> Vec<Installed> {
     let mut games = vec![];
     for root in steam_roots(process_paths) {
         games.extend(steam(&root));
+        games.extend(steam_shortcuts(&root));
     }
     for root in heroic_roots() {
         games.extend(heroic(&root));
@@ -173,6 +174,29 @@ fn steam(root: &Path) -> Vec<Installed> {
         }
     }
     games
+}
+
+/// Spiele, die jemand in Steam als "steamfremdes Spiel" hinzugefügt hat
+fn steam_shortcuts(root: &Path) -> Vec<Installed> {
+    let mut games: Vec<Installed> = vec![];
+    for user in fs::read_dir(root.join("userdata")).into_iter().flatten().flatten() {
+        let Ok(file) = crate::auto::read_vdf(&user.path().join("config/shortcuts.vdf")) else { continue };
+        for shortcut in file["shortcuts"].as_object().into_iter().flat_map(|s| s.values()) {
+            // Je nach Alter der Datei heißt der Schlüssel `AppName` oder `appname`.
+            let text = |key: &str| shortcut.as_object()?.iter().find(|(k, _)| k.eq_ignore_ascii_case(key))?.1.as_str();
+            let (Some(title), Some(exe)) = (text("appname").map(str::trim), text("exe")) else { continue };
+            // Vor und hinter dem Pfad stehen Anführungszeichen, dahinter manchmal noch Argumente.
+            let exe = exe.strip_prefix('"').and_then(|e| e.split('"').next()).unwrap_or(exe);
+            let path = PathBuf::from(exe);
+            let tool = path.file_stem().is_none_or(|stem| crate::detect::is_tool(&stem.to_string_lossy()));
+            if !title.is_empty() && path.is_absolute() && !tool {
+                games.push(Installed { id: crate::detect::exe_id(title), title: title.into(), path });
+            }
+        }
+    }
+    // Startet ein Programm mehrere Einträge, ist es ein Emulator und sagt nichts über das Spiel.
+    let shared = |g: &Installed| games.iter().any(|other| other.path == g.path && other.id != g.id);
+    games.iter().filter(|g| !shared(g)).cloned().collect()
 }
 
 fn json(path: PathBuf) -> Value {
@@ -358,6 +382,31 @@ mod tests {
         manifest("12", "Böse", "../..");
         let games = steam(&root);
         assert_eq!(games, [Installed { id: "steam:10".into(), title: "Mein Spiel".into(), path: root.join("steamapps/common/My Game") }]);
+    }
+
+    #[test]
+    fn reads_games_added_to_steam_by_hand() {
+        let root = test_dir("steam-shortcuts");
+        let at = |name: &str| root.join(name).to_string_lossy().into_owned();
+        let entries = [
+            ("AppName", "Max Payne 3", "Exe", format!("\"{}\"", at("MP3/MaxPayne3.exe"))),
+            ("appname", "Sleeping Dogs", "exe", format!("\"{}\" -x", at("Hunde/HKShip.exe"))),
+            ("AppName", "Browser", "Exe", at("chrome.exe")),
+            ("AppName", "Mario", "Exe", at("retroarch.exe")),
+            ("AppName", "Zelda", "Exe", at("retroarch.exe")),
+            ("AppName", "Relativ", "Exe", "x.exe".into()),
+        ];
+        let mut file = b"\0shortcuts\0".to_vec();
+        for (i, (name_key, name, exe_key, exe)) in entries.iter().enumerate() {
+            file.extend(format!("\0{i}\0\x02appid\0abcd\x01{name_key}\0{name}\0\x01{exe_key}\0{exe}\0\0tags\0\x08\x08").bytes());
+        }
+        file.extend(b"\x08\x08");
+        fs::create_dir_all(root.join("userdata/7/config")).unwrap();
+        fs::write(root.join("userdata/7/config/shortcuts.vdf"), file).unwrap();
+        let game = |id: &str, title: &str, path: &str| Installed { id: id.into(), title: title.into(), path: at(path).into() };
+        let games = steam_shortcuts(&root);
+        assert_eq!(games, [game("exe:max-payne-3", "Max Payne 3", "MP3/MaxPayne3.exe"), game("exe:sleeping-dogs", "Sleeping Dogs", "Hunde/HKShip.exe")]);
+        assert_eq!(owner(&games, &normalize(&at("MP3/MaxPayne3.exe"))).map(|g| g.title.as_str()), Some("Max Payne 3"));
     }
 
     #[test]

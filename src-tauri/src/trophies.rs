@@ -228,6 +228,8 @@ pub struct Settings {
     pub hud_position: Option<(i32, i32)>,
     pub launcher_tracking: bool,
     pub session_popups: bool,
+    /// Neue Spielstände nach saves/ kopieren
+    pub collect_saves: bool,
     /// Ordner, aus denen Log-Watcher lesen dürfen, zusätzlich zu logs/ im Datenordner
     pub watcher_folders: Vec<String>,
 }
@@ -249,6 +251,7 @@ impl Default for Settings {
             hud_position: None,
             launcher_tracking: true,
             session_popups: true,
+            collect_saves: false,
             watcher_folders: vec![],
         }
     }

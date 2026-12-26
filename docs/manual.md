@@ -46,15 +46,31 @@ Where the trophies come from depends on the game:
 | Everything else, such as games from Rockstar, Epic or a single EXE | Eight milestones for playtime and days played, plus platinum |
 
 - These other games do not store achievements that Platini can read. For them, Platini only learns what happens in the game through a [log watcher](#events-from-log-files-emulators-mods-scripts) or the [API](#triggering-events-from-a-game).
+- Is the game also on PlayStation? Then its PlayStation trophies count, see [PlayStation trophies](#playstation-trophies).
 - Platini imports earlier achievements with their date and without a popup.
-- The tier depends on rarity: gold for under 5% of players, silver for under 20%, otherwise bronze. If the value is not on your computer, Platini estimates it from the position in the list. A tier never changes once it is assigned.
+- The tier depends on rarity: gold for under 5% of players, silver for under 20%, otherwise bronze. If the value is not on your computer, Platini estimates it from the position in the list. A tier never changes once it is assigned, unless Platini finds the PlayStation list for the game.
 - Platini does not look anything up online for this and does not change any launcher files.
+
+### PlayStation trophies
+
+Platini compares the names of the game's achievements with the trophy lists of PS5, PS4 and PS3 games. If they match a list, the game gets:
+
+- the bronze, silver and gold tiers from PlayStation
+- the PlayStation name of the platinum trophy, with the console in its description
+- platinum for the base game trophies alone. DLC trophies and achievements that only exist on PC are extras and marked as DLC.
+
+If several consoles match equally well, PS5 comes before PS4 and PS3. Trophies that only exist on PlayStation are left out because you could never earn them on PC. Titles and descriptions still come from your PC game.
+
+This works offline and without a PlayStation account. The lists are part of Platini and date from February 2025, so newer games keep their previous tiers. It needs achievements that Platini can read, so it does not work for games from Epic, Rockstar or a single EXE. Platini recognizes DLC by the points of the list, which can be off by a few trophies.
+
+### Where Platini looks
 
 Platini reads these sources:
 
 | Launcher | Systems | Files |
 | --- | --- | --- |
 | Steam | Linux (including Flatpak), Windows, macOS | `steamapps/libraryfolders.vdf`, `appmanifest_*.acf` |
+| Non-Steam games added to Steam | Linux, Windows, macOS | `userdata/*/config/shortcuts.vdf`. Platini uses the name from Steam. |
 | Epic Games | Windows, macOS | `Manifests/*.item` |
 | GOG, Ubisoft, Rockstar | Windows | Registry |
 | Heroic | Linux (including Flatpak), Windows, macOS | `installed.json` from Epic, GOG and Amazon, `sideload_apps/library.json` |
@@ -68,6 +84,7 @@ Platini reads these sources:
 - If a game also reports its time through `/api/v1/playtime`, the higher of the two values counts.
 - If Steam on Windows is not in `Program Files (x86)`, Platini finds it as soon as Steam is running.
 - You can turn off tracking and session popups in the settings.
+- **Copy save files (off by default):** While a game that is not from Steam is running, and once after you quit it, Platini copies changed files of up to 5 MB to `saves/` in the data folder. It looks in the game folder and, on Linux, in the user folders Proton creates for Steam. The copies show how a game stores its progress. They do not unlock anything and never leave your computer. Platini skips caches, logs and folders that often contain sign-in data, and stops at 200 MB per session. Check the files before you share them.
 
 The WebSocket stream reports sessions as `{"type": "session_start", "profile_id": 1, "game_id": "steam:620", "title": "...", "started_at": 1790000000, "seconds": 10}` and `session_stop`.
 
@@ -248,7 +265,7 @@ You can also load a set without its own files with `platini-cli import my-game.j
 | Windows | `%APPDATA%\Platini\` |
 | macOS | `~/Library/Application Support/Platini/` |
 
-It contains `platini.db` with progress and settings, `signing-key`, `api-token`, `sets/`, `watchers/`, `logs/` and `screenshots/`.
+It contains `platini.db` with progress and settings, `signing-key`, `api-token`, `sets/`, `watchers/`, `logs/`, `screenshots/` and, if turned on, `saves/`.
 
 Every entry is signed with a separate key per profile. Entries edited by hand or copied from another profile do not count.
 

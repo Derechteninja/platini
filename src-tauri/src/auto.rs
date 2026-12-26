@@ -1,8 +1,10 @@
 //! Gibt jedem gespielten Spiel ein Trophäen-Set und schaltet daraus frei, was im Spiel geschafft wurde.
 //! Echte Erfolge liest Platini dort, wo Steam und Comet (GOG) sie auf diesem Rechner ablegen. Sonst zählen Meilensteine der Spielzeit.
+//! Gibt es das Spiel auch auf der PlayStation, gelten deren Trophäen: ihre Stufen, ihr Platin und nur ihr Grundspiel als Bedingung dafür.
 use crate::{
     launchers::{gog_info, Installed},
     profiles,
+    psn,
     trophies::{self, Earned, Result},
 };
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior::Immediate};
@@ -22,6 +24,8 @@ const WATCH_SECONDS: i64 = 86_400;
 struct Achievement {
     slug: String,
     title: String,
+    /// Englischer Titel, unter dem die PlayStation-Liste die Trophäe führt
+    english: String,
     description: String,
     hidden: bool,
     target: i64,
@@ -179,6 +183,7 @@ fn milestones(conn: &Connection, profile: i64, game: &str) -> Result<Vec<Earned>
 fn write(conn: &mut Connection, set_id: &str, game: &Played, achievements: &[Achievement], exists: bool) -> Result<()> {
     let tx = conn.transaction_with_behavior(Immediate)?;
     let mut trophies = vec![];
+    let console = psn::find(achievements.iter().map(|a| a.english.as_str()));
     if achievements.is_empty() {
         if !exists {
             let language = usize::from(!crate::german());
@@ -190,15 +195,27 @@ fn write(conn: &mut Connection, set_id: &str, game: &Played, achievements: &[Ach
         // Kamen die Erfolge erst nach den Meilensteinen, sollen nur noch sie für Platin zählen.
         tx.execute("UPDATE trophies SET is_base_game = 0 WHERE set_id = ?1 AND slug GLOB 'platini-*' AND tier <> 'PLATINUM'", [set_id])?;
         for (i, a) in achievements.iter().take(trophies::MAX_TROPHIES - 1).enumerate() {
-            // Die Seltenheit schwankt. Eine einmal vergebene Stufe bleibt, sonst änderten sich Punkte nachträglich.
+            let matched = console.as_ref().map(|list| list.trophy(&a.english));
+            // Die Seltenheit schwankt. Eine einmal vergebene Stufe bleibt, sonst änderten sich Punkte nachträglich. Nur die PlayStation-Stufe geht vor.
             let old = tx.query_row("SELECT tier FROM trophies WHERE set_id = ?1 AND slug = ?2", [set_id, &a.slug], |r| r.get::<_, String>(0)).optional()?;
-            let tier = old.unwrap_or_else(|| tier(a.rarity, i, achievements.len()).into());
-            trophies.push(json!({ "slug": a.slug, "tier": tier, "title": a.title, "description": a.description, "target": a.target, "hidden": a.hidden }));
+            let tier = match matched.flatten() {
+                Some((tier, _)) => tier.into(),
+                None => old.unwrap_or_else(|| tier(a.rarity, i, achievements.len()).into()),
+            };
+            // Was es auf der PlayStation nicht oder nur als DLC gibt, bleibt Zugabe.
+            let dlc = matched.is_some_and(|t| t.is_none_or(|(_, base)| !base));
+            trophies.push(json!({ "slug": a.slug, "tier": tier, "title": a.title, "description": a.description, "target": a.target, "hidden": a.hidden, "dlc": dlc }));
         }
     }
     if !trophies.is_empty() {
-        let description = tr!("Hole alle Trophäen in {}.", "Earn every trophy in {}.", game.title);
-        trophies.push(json!({ "slug": "platini-platin", "tier": "PLATINUM", "title": clean(&game.title, 200), "description": description }));
+        let (title, description) = match &console {
+            Some(list) => (
+                Some(list.platinum).filter(|name| !name.is_empty()).unwrap_or(&game.title),
+                tr!("Hole alle Trophäen des Grundspiels in {}. Liste: {}", "Earn every base game trophy in {}. List: {}", game.title, list.console),
+            ),
+            None => (game.title.as_str(), tr!("Hole alle Trophäen in {}.", "Earn every trophy in {}.", game.title)),
+        };
+        trophies.push(json!({ "slug": "platini-platin", "tier": "PLATINUM", "title": clean(title, 200), "description": description }));
         let set = json!({ "id": set_id, "title": clean(&game.title, 200), "trophies": trophies });
         trophies::import_in(&tx, &set.to_string())?;
         tx.execute("UPDATE games SET set_id = ?2 WHERE id = ?1", [&game.id, set_id])?;
@@ -230,7 +247,7 @@ fn achievement(slug: &str, title: &str, description: &str, hidden: bool, target:
     let slug = clean(slug, 64);
     let title = Some(clean(title, 200)).filter(|t| !t.is_empty()).unwrap_or_else(|| slug.clone());
     let usable = !slug.is_empty() && !slug.starts_with("platini-");
-    usable.then(|| Achievement { slug, title, description: clean(description, 1000), hidden, target, rarity: None, source })
+    usable.then(|| Achievement { slug, english: title.clone(), title, description: clean(description, 1000), hidden, target, rarity: None, source })
 }
 
 fn steam_schema(file: &Value, app: &str) -> Vec<Achievement> {
@@ -257,7 +274,10 @@ fn steam_schema(file: &Value, app: &str) -> Vec<Achievement> {
             let hidden = number(&display["hidden"]) != 0.0;
             let source = Source::Steam { group: group.clone(), bit: bit.clone(), stat };
             let order = (group.parse().unwrap_or(u32::MAX), bit.parse().unwrap_or(u32::MAX));
-            found.extend(achievement(a["name"].as_str().unwrap_or(""), &text(&display["name"]), &text(&display["desc"]), hidden, target, source).map(|a| (order, a)));
+            found.extend(achievement(a["name"].as_str().unwrap_or(""), &text(&display["name"]), &text(&display["desc"]), hidden, target, source).map(|a| {
+                let english = display["name"]["english"].as_str().map_or_else(|| a.title.clone(), str::to_string);
+                (order, Achievement { english, ..a })
+            }));
         }
     }
     found.sort_by_key(|(order, _)| *order);
@@ -295,7 +315,7 @@ fn steam_rarity(root: &Path, app: &str) -> HashMap<String, f64> {
     found
 }
 
-fn read_vdf(path: &Path) -> Result<Value> {
+pub(crate) fn read_vdf(path: &Path) -> Result<Value> {
     if fs::metadata(path)?.len() > MAX_FILE {
         return Err(tr!("{} ist zu groß", "{} is too large", path.display()).into());
     }
@@ -465,6 +485,40 @@ mod tests {
         assert_eq!(new.iter().map(|t| (t.slug.as_str(), t.unlocked_at)).collect::<Vec<_>>(), [("KILLS", Some(START + 30)), ("platini-platin", Some(START + 30))]);
         tick(&mut conn);
         assert!(trophies::take_unlocks(&mut conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn games_on_playstation_get_its_trophies() {
+        let (dir, mut conn) = open("auto-psn", "steam:10");
+        let stats = dir.join("appcache/stats");
+        let names = ["Hawk Peak", "The End", "Feather Finder", "Feathers Forever", "The Fish Are Biting Today", "Parkour Master", "Not a Scratch", "Green Thumb", "Crispy", "Only on PC"];
+        let bits: Map<String, Value> = names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| (i.to_string(), json!({ "name": format!("A{i}"), "display": { "name": { "english": name, "german": format!("Titel {i}") }, "desc": "x" } })))
+            .collect();
+        // Der erste Stand kennt nur vier Erfolge. Das reicht nicht, um die PlayStation-Liste zu erkennen.
+        let few: Map<String, Value> = bits.clone().into_iter().filter(|(bit, _)| bit.as_str() < "4").collect();
+        let file = stats.join("UserGameStatsSchema_10.bin");
+        let schema = |bits: Map<String, Value>| json!({ "10": { "stats": { "1": { "type": "ACHIEVEMENTS", "bits": bits } } } });
+        put(file.clone(), schema(few));
+        Auto::default().tick(&mut conn, START, &[], std::slice::from_ref(&dir)).unwrap();
+        let platinum = |conn: &Connection| set(conn, "steam:10").into_iter().find(|t| t.tier == "PLATINUM").unwrap();
+        assert_eq!(platinum(&conn).title, "Mein Spiel");
+        assert_eq!(set(&conn, "steam:10").iter().filter(|t| t.tier == "BRONZE").count(), 2, "Stufen erst geschätzt");
+
+        put(file, schema(bits));
+        let all_but_pc: Map<String, Value> = (0..9).map(|i| (i.to_string(), json!(START + i))).collect();
+        put(stats.join("UserGameStats_7_10.bin"), json!({ "cache": { "1": { "data": 1, "AchievementTimes": all_but_pc } } }));
+        Auto::default().tick(&mut conn, START + 60, &[], &[dir]).unwrap();
+        let t = set(&conn, "steam:10");
+        let find = |slug: &str| t.iter().find(|t| t.slug == slug).unwrap();
+        assert_eq!((find("A0").tier.as_str(), find("A0").title.as_str()), ("GOLD", "Titel 0"), "Text bleibt der des PC-Spiels");
+        assert_eq!((find("A1").tier.as_str(), find("A2").tier.as_str(), find("A8").tier.as_str()), ("GOLD", "SILVER", "GOLD"));
+        assert!(find("A8").is_base_game && !find("A9").is_base_game);
+        assert_eq!(platinum(&conn).title, "Vacation Maximized");
+        assert!(platinum(&conn).description.ends_with("PS4"), "{}", platinum(&conn).description);
+        assert!(platinum(&conn).unlocked_at.is_some(), "der PC-Erfolg fehlt noch, zählt aber nicht für Platin");
     }
 
     #[test]
