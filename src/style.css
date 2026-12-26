@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --color-night: #04123d;
+  --color-deep: #0a2a86;
+  --color-royal: #0b56d6;
+  --color-ice: #b5f6ff;
+  --color-cyan: #45e0ff;
+  --color-mist: #b4c6f2;
+  --color-bronze: #e0a08a;
+  --color-silver: #cfd8e2;
+  --color-gold: #f3c44f;
+  --color-platinum: #a5fbff;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-night text-white antialiased;
+}
+
+/* Das Overlay-Fenster ist durchsichtig, nur das Popup ist zu sehen. */
+.overlay {
+  color-scheme: normal;
+}
+.overlay body {
+  overflow: hidden;
+  background: transparent;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-cyan;
+}
+
+/* Kantige Lichtflächen wie im Referenzbild */
+.hero {
+  background:
+    linear-gradient(118deg, transparent 58%, #2f86ff55 58.1%, #0b56d611 78%),
+    linear-gradient(152deg, #04123d 22%, transparent 22.1%),
+    linear-gradient(205deg, #0a3fb0 30%, transparent 30.1%),
+    linear-gradient(180deg, #0b56d6, #0a2a86 78%, #04123d);
+}
+
+.lineup > * {
+  -webkit-box-reflect: below -4px linear-gradient(transparent 72%, #0005);
+}
+
+@layer base {
+  progress {
+    @apply block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-white/15;
+  }
+}
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+progress::-webkit-progress-value {
+  @apply rounded-full bg-cyan transition-[width] duration-500;
+}
+
+@layer components {
+  .button {
+    @apply cursor-pointer rounded-md bg-white/10 px-3 py-1.5 text-sm font-medium hover:bg-white/20 disabled:cursor-default disabled:opacity-40;
+  }
+}
+
+.platinum-glow {
+  animation: glow 2.4s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from { filter: drop-shadow(0 0 5px #45e0ff88); }
+  to { filter: drop-shadow(0 0 18px #a5fbff); }
+}
+
+.popup {
+  animation: slide-in 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes slide-in {
+  from { transform: translateX(calc(100% + 2rem)); }
+}
+
+.popup-platinum {
+  background: linear-gradient(110deg, #0a2a86 25%, #6ff0ff 45%, #f4fbff 50%, #6ff0ff 55%, #0a2a86 75%) 100% 0 / 300% 100%;
+  box-shadow: 0 0 45px #45e0ffaa;
+  animation:
+    slide-in 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    sweep 1.6s 0.5s ease-out both;
+}
+@keyframes sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}

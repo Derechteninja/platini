@@ -1,0 +1,21 @@
+{
+  "id": "demo",
+  "title": "Sternenreise (Demo)",
+  "trophies": [
+    { "slug": "platinum", "tier": "PLATINUM", "title": "Legende der Sterne", "description": "Verdiene alle Basis-Trophäen." },
+    { "slug": "final_boss", "tier": "GOLD", "title": "Der letzte Wächter", "description": "Besiege den Endboss." },
+    { "slug": "secret_ending", "tier": "GOLD", "title": "Jenseits des Horizonts", "description": "Finde das geheime Ende.", "hidden": true },
+    { "slug": "defeat_100", "tier": "SILVER", "title": "Hundertfach bewährt", "description": "Besiege 100 Gegner.", "target": 100 },
+    { "slug": "all_planets", "tier": "SILVER", "title": "Kartograf", "description": "Besuche alle 12 Planeten.", "target": 12 },
+    { "slug": "no_damage", "tier": "SILVER", "title": "Unberührbar", "description": "Besiege einen Boss, ohne Schaden zu nehmen." },
+    { "slug": "secret_room", "tier": "SILVER", "title": "Hinter der Wand", "description": "Entdecke die verborgene Werkstatt.", "hidden": true },
+    { "slug": "first_steps", "tier": "BRONZE", "title": "Erste Schritte", "description": "Schließe das Tutorial ab." },
+    { "slug": "collect_50", "tier": "BRONZE", "title": "Sammlerherz", "description": "Sammle 50 Sternensplitter.", "target": 50 },
+    { "slug": "first_boss", "tier": "BRONZE", "title": "Feuertaufe", "description": "Besiege deinen ersten Boss." },
+    { "slug": "craft_item", "tier": "BRONZE", "title": "Bastler", "description": "Stelle einen Gegenstand her." },
+    { "slug": "upgrade_ship", "tier": "BRONZE", "title": "Volle Kraft", "description": "Verbessere dein Schiff." },
+    { "slug": "meet_friend", "tier": "BRONZE", "title": "Nicht allein", "description": "Gewinne einen Gefährten." },
+    { "slug": "night_flight", "tier": "BRONZE", "title": "Nebelflug", "description": "Fliege durch einen Sternennebel." },
+    { "slug": "photo", "tier": "BRONZE", "title": "Schnappschuss", "description": "Mache ein Foto im Weltall." }
+  ]
+}

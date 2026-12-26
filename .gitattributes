@@ -1,0 +1,2 @@
+# Skripte müssen auch auf Windows-Rechnern mit LF ankommen, sonst startet bash sie nicht.
+* text=auto eol=lf

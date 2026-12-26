@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140"><defs><linearGradient id="bg" x2="1" y2="1"><stop offset="0" stop-color="#0a56d8"/><stop offset="1" stop-color="#04123d"/></linearGradient></defs><rect width="140" height="140" rx="30" fill="url(#bg)"/><g transform="translate(20 9)">
+  <defs>
+    <radialGradient id="orb" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#2b3fc4" />
+      <stop offset=".6" stop-color="#142a94" />
+      <stop offset=".86" stop-color="#1f8fe0" />
+      <stop offset="1" stop-color="#a5fbff" />
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop offset=".7" stop-color="#5df0ff" stop-opacity=".6" />
+      <stop offset="1" stop-color="#5df0ff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="wing" x1="0" x2="1" y2=".35">
+      <stop offset="0" stop-color="#f6fbff" />
+      <stop offset=".4" stop-color="#a9b9c9" />
+      <stop offset=".62" stop-color="#eef6fc" />
+      <stop offset="1" stop-color="#5f7086" />
+    </linearGradient>
+    <linearGradient id="beam" y2="1" x2="0">
+      <stop offset="0" stop-color="#c9ffff" />
+      <stop offset="1" stop-color="#29c5f0" stop-opacity=".25" />
+    </linearGradient>
+    <linearGradient id="base" x2="1">
+      <stop offset="0" stop-color="#718398" />
+      <stop offset=".3" stop-color="#f6fbff" />
+      <stop offset=".65" stop-color="#a5b5c6" />
+      <stop offset="1" stop-color="#55657a" />
+    </linearGradient>
+    <g id="half">
+      <path d="M19 15C5 35 7 57 27 71C38 79 41 90 41 106H49V92C49 77 43 68 34 60C22 50 16 36 19 15Z" fill="url(#wing)" />
+      <path d="M10 53C15 66 23 71 30 77C36 83 37 93 36 106H31C32 95 30 87 25 81C17 73 11 66 10 53Z" fill="url(#wing)" />
+      <path d="M19 15C16 36 22 50 34 60C43 68 49 77 49 92" fill="none" stroke="#e9ffff" stroke-width=".9" />
+    </g>
+  </defs>
+  <circle cx="50" cy="33" r="33" fill="url(#glow)" />
+  <path d="M35 53H65C57 66 54 82 53 106H47C46 82 43 66 35 53Z" fill="url(#beam)" />
+  <use href="#half" />
+  <use href="#half" transform="matrix(-1 0 0 1 100 0)" />
+  <circle cx="50" cy="33" r="26" fill="url(#orb)" />
+  <g fill="#d9fbff">
+    <circle cx="34" cy="38" r=".7" /><circle cx="39" cy="49" r=".9" /><circle cx="64" cy="47" r=".7" />
+    <circle cx="67" cy="29" r=".9" /><circle cx="56" cy="13" r=".7" /><circle cx="59" cy="53" r=".6" />
+  </g>
+  <g fill="none" stroke="#f2ffff" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M50 18L64 33L50 48L36 33Z" />
+    <path d="M50 25.500L57 33L50 40.500L43 33Z" />
+  </g>
+  <ellipse cx="41" cy="16.500" rx="9" ry="4.500" fill="#fff" opacity=".6" transform="rotate(-28 41 16.500)" />
+  <path d="M28 104H72L76 112H24Z" fill="url(#base)" />
+  <rect x="22" y="111" width="56" height="6" rx="2" fill="url(#base)" />
+
+</g></svg>
