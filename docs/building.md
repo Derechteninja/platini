@@ -77,6 +77,6 @@ npm run trailer -- --video recording.mp4 --start 2.5
 The workflow [release.yml](../.github/workflows/release.yml) builds the EXE, AppImage and DMG on GitHub and starts each file once as a test. A tag publishes them as a release. Set the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` first.
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
