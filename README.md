@@ -4,6 +4,7 @@
   <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="#getting-started"><b>Getting started</b></a> &nbsp;·&nbsp;
   <a href="#which-trophies-does-my-game-get"><b>Trophies</b></a> &nbsp;·&nbsp;
+  <a href="#discord"><b>Discord</b></a> &nbsp;·&nbsp;
   <a href="docs/manual.md"><b>Manual</b></a>
 </p>
 
@@ -33,6 +34,13 @@ Start a game, and Platini detects it and awards trophies in bronze, silver and g
 </p>
 
 Prefer not to install anything? There is a [portable EXE](../../releases/latest/download/Platini-Windows-Portable.exe) for Windows. It needs WebView2, which is part of Windows 11.
+
+## Discord
+
+Get help, report bugs and show off your platinum trophies:
+
+- 🌍 **International server (English):** [discord.gg/ykWtsSf4YQ](https://discord.gg/ykWtsSf4YQ)
+- 🇩🇪 **German server (Deutsch):** [discord.gg/JuMCB4ApW4](https://discord.gg/JuMCB4ApW4)
 
 ## Getting started
 
